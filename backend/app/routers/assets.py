@@ -172,6 +172,12 @@ async def list_assets(
     return {"data": rows, "count": len(rows)}
 
 
+@router.get("/next-tag")
+async def next_tag(db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
+    """The next free inventory code (ATN-0001, ATN-0002…)."""
+    return {"asset_tag": _next_tag(db)}
+
+
 @router.get("/stats")
 async def asset_stats(db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
     rows = repo.list_assets(db).data or []
@@ -482,6 +488,8 @@ async def update_asset(
     payload = _clean({k: v for k, v in body.model_dump(exclude_unset=True).items() if k in EDITABLE})
     if "name" in payload and not payload["name"]:
         raise HTTPException(status_code=400, detail="La désignation est obligatoire.")
+    if "asset_tag" in payload and not payload["asset_tag"]:
+        payload["asset_tag"] = before.get("asset_tag") or _next_tag(db)  # the code is never left empty
     if not payload:
         return before
     try:

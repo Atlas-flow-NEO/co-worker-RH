@@ -3820,7 +3820,7 @@ export const fr = {
     inv_add: 'Ajouter du matériel',
     inv_import: 'Importer',
     inv_export: 'Exporter',
-    inv_labels: 'Étiquettes QR',
+    inv_labels: 'Étiquettes code-barres',
     inv_nothing_export: 'Rien à exporter pour le moment.',
     inv_popup_blocked: 'Autorisez les fenêtres pop-up pour imprimer.',
     inv_imported: '{n} article(s) importé(s)',
@@ -3990,4 +3990,6 @@ export const fr = {
     pm_send: 'Envoyer au service RH',
     pm_sent: 'Signalement envoyé au service RH',
     inv_import_unknown: 'Non attribués (personne introuvable) : {names}',
+    inv_generate: 'Générer',
+    inv_intern: 'Stagiaire',
 } as const;

@@ -161,6 +161,17 @@ def test_reimporting_the_export_keeps_codes_unique():
     assert r["created"] + len(r["errors"]) == 1
 
 
+def test_codes_are_generated_and_never_left_empty_and_interns_can_hold_equipment():
+    c, db = client()
+    db.tables["employees"].append({"id": "00000000-0000-4000-8000-0000000000e3", "full_name": "Nora Stagiaire", "status": "intern"})
+    assert c.get("/api/assets/next-tag").json() == {"asset_tag": "ATN-0001"}
+    a = c.post("/api/assets", json={"name": "Souris"}).json()
+    assert c.get("/api/assets/next-tag").json() == {"asset_tag": "ATN-0002"}
+    assert c.patch(f"/api/assets/{a['id']}", json={"asset_tag": ""}).json()["asset_tag"] == "ATN-0001"
+    r = c.post(f"/api/assets/{a['id']}/assign", json={"employee_id": "00000000-0000-4000-8000-0000000000e3"})
+    assert r.status_code == 200 and r.json()["status"] == "assigned"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

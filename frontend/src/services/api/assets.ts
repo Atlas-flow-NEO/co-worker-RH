@@ -35,6 +35,8 @@ export type AssetInput = Partial<Omit<Asset, 'id' | 'status' | 'employees' | 'as
 export const listAssets = (params?: Record<string, string>) =>
   api.get<{ data: Asset[]; count: number }>('/assets', { params }).then(r => r.data);
 
+export const nextAssetTag = () => api.get<{ asset_tag: string }>('/assets/next-tag').then(r => r.data.asset_tag);
+
 export const getAssetStats = () => api.get<AssetStats>('/assets/stats').then(r => r.data);
 
 export const getAsset = (id: string) => api.get<Asset & { events: AssetEvent[] }>(`/assets/${id}`).then(r => r.data);

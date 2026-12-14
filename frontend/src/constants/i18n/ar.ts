@@ -3766,7 +3766,7 @@ export const ar = {
     inv_add: 'إضافة معدات',
     inv_import: 'استيراد',
     inv_export: 'تصدير',
-    inv_labels: 'ملصقات QR',
+    inv_labels: 'ملصقات الباركود',
     inv_nothing_export: 'لا يوجد ما يُصدَّر حالياً.',
     inv_popup_blocked: 'اسمح بالنوافذ المنبثقة للطباعة.',
     inv_imported: 'تم استيراد {n} عنصر',
@@ -3936,4 +3936,6 @@ export const ar = {
     pm_send: 'إرسال إلى الموارد البشرية',
     pm_sent: 'تم إرسال البلاغ إلى الموارد البشرية',
     inv_import_unknown: 'لم يُسلَّم (الشخص غير موجود): {names}',
+    inv_generate: 'توليد',
+    inv_intern: 'متدرب',
 } as const;

@@ -3766,7 +3766,7 @@ export const en = {
     inv_add: 'Add equipment',
     inv_import: 'Import',
     inv_export: 'Export',
-    inv_labels: 'QR labels',
+    inv_labels: 'Barcode labels',
     inv_nothing_export: 'Nothing to export yet.',
     inv_popup_blocked: 'Allow pop-ups to print.',
     inv_imported: '{n} item(s) imported',
@@ -3936,4 +3936,6 @@ export const en = {
     pm_send: 'Send to HR',
     pm_sent: 'Report sent to HR',
     inv_import_unknown: 'Not assigned (person not found): {names}',
+    inv_generate: 'Generate',
+    inv_intern: 'Intern',
 } as const;

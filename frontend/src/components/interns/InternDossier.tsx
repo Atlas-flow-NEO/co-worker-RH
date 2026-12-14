@@ -1,11 +1,12 @@
 // The intern's file — side drawer with 4 tabs: profile, onboarding (phase, mentor, objectives, checklist,
 // Moovwin evaluations), documents (scans + generated documents, e-signature) and admin (hire, edit, delete).
+import { EmployeeEquipment } from '@/pages/app/inventory/EmployeeEquipment';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import {
-  Award, Briefcase, Calendar, CheckCircle2, CircleAlert, ClipboardList, Eye, FileText, FileUp, GraduationCap, Link2, Mail, Pencil, Phone, Plus,
+  Award, Boxes, Briefcase, Calendar, CheckCircle2, CircleAlert, ClipboardList, Eye, FileText, FileUp, GraduationCap, Link2, Mail, Pencil, Phone, Plus,
   RefreshCw, Settings, Target, Trash2, User, UserCheck, WandSparkles, X,
 } from 'lucide-react';
 import {
@@ -20,7 +21,7 @@ import { tf } from '@/lib/format';
 import { avatarGradient, initialsOf } from '@/lib/visual';
 import { PHASES, SCORES, STAGE_KEY, TYPE_KEY, daysLeft, fmtDate, linkLabel, stageTone, typeTone, type PhaseId } from './internMeta';
 
-export type DossierTab = 'info' | 'onboarding' | 'docs' | 'admin';
+export type DossierTab = 'info' | 'onboarding' | 'docs' | 'equipment' | 'admin';
 const card: CSSProperties = { padding: '14px 16px', borderRadius: 16, background: '#ffffff', border: '1px solid #e2e8eb' };
 const kicker: CSSProperties = { display: 'flex', alignItems: 'center', gap: 7, fontFamily: "'Geist Mono',monospace", fontSize: 10.5, letterSpacing: '.12em', textTransform: 'uppercase', color: '#5f7079', marginBottom: 10 };
 const inp: CSSProperties = { height: 38, padding: '0 11px', borderRadius: 10, border: '1px solid #d6dfe3', background: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, color: '#0a1c24', outline: 'none', width: '100%', boxSizing: 'border-box' };
@@ -35,7 +36,7 @@ export function InternDossier({ intern, tab, onTab, onClose, onEdit, onDelete, o
   if (!intern) return null;
   const [sBg, sInk, sDot] = stageTone(intern.internship_status);
   const left = daysLeft(intern.internship_end);
-  const TABS: [DossierTab, TKey, ReactNode][] = [['info', 'stg_t_profile', <User size={14} key="u" />], ['onboarding', 'stg_t_onboarding', <ClipboardList size={14} key="c" />], ['docs', 'stg_t_docs', <FileText size={14} key="f" />], ['admin', 'stg_t_admin', <Settings size={14} key="s" />]];
+  const TABS: [DossierTab, TKey, ReactNode][] = [['info', 'stg_t_profile', <User size={14} key="u" />], ['onboarding', 'stg_t_onboarding', <ClipboardList size={14} key="c" />], ['docs', 'stg_t_docs', <FileText size={14} key="f" />], ['equipment', 'tab_equipment', <Boxes size={14} key="b" />], ['admin', 'stg_t_admin', <Settings size={14} key="s" />]];
   return (
     <Drawer open onClose={onClose} width={760} title={intern.full_name} subtitle={intern.position || t('stg_intern')} icon={<GraduationCap size={19} />}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -65,6 +66,7 @@ export function InternDossier({ intern, tab, onTab, onClose, onEdit, onDelete, o
         {tab === 'info' && <ProfileTab intern={intern} />}
         {tab === 'onboarding' && <OnboardingTab intern={intern} />}
         {tab === 'docs' && <DocsTab intern={intern} />}
+        {tab === 'equipment' && <EmployeeEquipment employeeId={intern.id} employeeName={intern.full_name} active={intern.status === 'intern'} />}
         {tab === 'admin' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={card}>

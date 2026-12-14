@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import {
-  ArrowRight, Boxes, CircleAlert, FileSpreadsheet, LayoutGrid, List, PackageCheck, PackageOpen, Plus, QrCode, ShieldAlert,
+  ArrowRight, Boxes, CircleAlert, FileSpreadsheet, LayoutGrid, List, PackageCheck, PackageOpen, Plus, Barcode, ShieldAlert,
   Upload, UserRoundX, Users, Wrench,
 } from 'lucide-react';
 import { getAppSettings } from '@/lib/appSettings';
@@ -55,6 +55,28 @@ export default function InventoryPage() {
         .some(v => v?.toLowerCase().includes(s))));
   }, [assets, q, status, cat, loc]);
 
+  // Barcode scanner: it types the code fast and ends with Enter. Open the item it names, wherever the focus is.
+  const assetsRef = useRef(assets);
+  useEffect(() => { assetsRef.current = assets; }, [assets]);
+  useEffect(() => {
+    let buf = '', last = 0;
+    const onKey = (e: KeyboardEvent) => {
+      const now = Date.now();
+      if (now - last > 60) buf = '';
+      last = now;
+      if (e.key === 'Enter') {
+        const code = buf.trim().toLowerCase();
+        buf = '';
+        if (code.length < 4) return;
+        const hit = assetsRef.current.find(a => a.asset_tag?.toLowerCase() === code || a.serial_number?.toLowerCase() === code);
+        if (hit) { e.preventDefault(); setQ(''); setOpenId(hit.id); }
+      } else if (e.key.length === 1) buf += e.key;
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const importer = useMutation({
     mutationFn: importAssets,
     onSuccess: r => {
@@ -93,7 +115,7 @@ export default function InventoryPage() {
           </button>
           <button type="button" className="inv-ghost" onClick={() => (assets.length ? void exportAssetsCsv() : notify.info(t('inv_nothing_export')))}><FileSpreadsheet size={15} />{t('inv_export')}</button>
           <button type="button" className="inv-ghost" onClick={() => { const l = shown.filter(a => a.status !== 'retired' && a.status !== 'lost'); if (!l.length) notify.info(t('inv_nothing_export')); else if (!printLabels(l, company)) notify.error(t('inv_popup_blocked')); }}>
-            <QrCode size={15} />{t('inv_labels')}
+            <Barcode size={15} />{t('inv_labels')}
           </button>
           <button type="button" className="inv-primary" onClick={() => setForm({ open: true, asset: null })}>
             <span className="wedy-shine inv-shine" /><Plus size={16} style={{ position: 'relative' }} /><span style={{ position: 'relative' }}>{t('inv_add')}</span>

@@ -1,11 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeftRight, CircleCheck, CircleSlash, FileText, History, PackagePlus, Pencil, QrCode, Search, ShieldAlert, Trash2,
+  ArrowLeftRight, CircleCheck, CircleSlash, FileText, History, PackagePlus, Pencil, Printer, Search, Sparkles, ShieldAlert, Trash2,
   Undo2, UserPlus, Wrench,
 } from 'lucide-react';
 import {
-  assignAsset, createAsset, deleteAsset, getAsset, getApiError, listEmployees, openHandoverPdf, returnAsset, setAssetStatus,
+  assignAsset, createAsset, deleteAsset, getAsset, getApiError, listEmployees, nextAssetTag, openHandoverPdf, returnAsset, setAssetStatus,
   updateAsset,
 } from '@/services/api';
 import type { Asset, AssetCondition, AssetEvent, AssetInput } from '@/services/api';
@@ -15,8 +15,18 @@ import { useNotify } from '@/lib/notify';
 import { tf } from '@/lib/format';
 import { avatarGradient, initialsOf } from '@/lib/visual';
 import {
-  CATEGORIES, CONDITIONS, CategoryTile, DISPLAY, MONO, StatusChip, assetLink, categoryOf, dmy, money, printLabels, qrSvg,
+  CATEGORIES, CONDITIONS, CategoryTile, DISPLAY, MONO, StatusChip, barcodeSvg, barcodeValue, categoryOf, dmy, generateSerial, money, printLabels,
 } from './inventoryShared';
+
+/** Who can receive equipment: active employees and interns (interns are employees with status "intern"). */
+const loadPeople = async () => {
+  const [staff, interns] = await Promise.all([
+    listEmployees({ status: 'active', limit: 1000 }),
+    listEmployees({ status: 'intern', limit: 1000 }).catch(() => ({ data: [] as Awaited<ReturnType<typeof listEmployees>>['data'] })),
+  ]);
+  const data = [...staff.data, ...interns.data].sort((a, b) => a.full_name.localeCompare(b.full_name));
+  return { data };
+};
 
 const invalidate = (qc: ReturnType<typeof useQueryClient>) => {
   qc.invalidateQueries({ queryKey: ['assets'] });
@@ -39,7 +49,8 @@ export function AssetFormDrawer({ open, onClose, asset, locations, onSaved }: {
   const [f, setF] = useState<Partial<Form>>(() => (asset ? toForm(asset) : EMPTY));
   const [holder, setHolder] = useState('');
   const [err, setErr] = useState('');
-  const { data: emps } = useQuery({ queryKey: ['employees', 'inventory'], queryFn: () => listEmployees({ status: 'active', limit: 1000 }), enabled: open && !asset });
+  const [tagBusy, setTagBusy] = useState(false);
+  const { data: emps } = useQuery({ queryKey: ['employees', 'inventory'], queryFn: loadPeople, enabled: open && !asset });
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF(s => ({ ...s, [k]: e.target.value }));
 
   const save = useMutation({
@@ -95,8 +106,15 @@ export function AssetFormDrawer({ open, onClose, asset, locations, onSaved }: {
         <Grid>
           <Input label={t('inv_f_brand')} value={f.brand ?? ''} onChange={set('brand')} placeholder="HP, Apple, Dell…" />
           <Input label={t('inv_f_model')} value={f.model ?? ''} onChange={set('model')} />
-          <Input label={t('inv_f_serial')} value={f.serial_number ?? ''} onChange={set('serial_number')} style={{ fontFamily: MONO }} />
-          <Input label={t('inv_f_tag')} value={f.asset_tag ?? ''} onChange={set('asset_tag')} placeholder={t('inv_f_tag_ph')} style={{ fontFamily: MONO }} />
+          <WithGenerate onGenerate={() => setF(x => ({ ...x, serial_number: generateSerial() }))}>
+            <Input label={t('inv_f_serial')} value={f.serial_number ?? ''} onChange={set('serial_number')} style={{ fontFamily: MONO }} />
+          </WithGenerate>
+          <WithGenerate busy={tagBusy} onGenerate={async () => {
+            setTagBusy(true);
+            try { const tag = await nextAssetTag(); setF(x => ({ ...x, asset_tag: tag })); } catch (e) { setErr(getApiError(e, t('error'))); } finally { setTagBusy(false); }
+          }}>
+            <Input label={t('inv_f_tag')} value={f.asset_tag ?? ''} onChange={set('asset_tag')} placeholder={t('inv_f_tag_ph')} style={{ fontFamily: MONO }} />
+          </WithGenerate>
           <Input label={t('inv_f_location')} value={f.location ?? ''} onChange={set('location')} list="inv-locations" placeholder={t('inv_f_location_ph')} />
           <Select label={t('inv_f_condition')} value={f.condition ?? 'good'} onChange={set('condition')}>
             {CONDITIONS.map(c => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
@@ -115,7 +133,7 @@ export function AssetFormDrawer({ open, onClose, asset, locations, onSaved }: {
             <Section>{t('inv_f_assign_now')}</Section>
             <Select label={t('inv_f_holder')} value={holder} onChange={e => setHolder(e.target.value)} hint={t('inv_f_holder_hint')}>
               <option value="">{t('inv_in_stock')}</option>
-              {(emps?.data ?? []).map(e => <option key={e.id} value={e.id}>{e.full_name}{e.department ? ` — ${e.department}` : ''}</option>)}
+              {(emps?.data ?? []).map(e => <option key={e.id} value={e.id}>{e.full_name}{e.status === 'intern' ? ` (${t('inv_intern')})` : ''}{e.department ? ` — ${e.department}` : ''}</option>)}
             </Select>
           </>
         )}
@@ -131,6 +149,19 @@ function toForm(a: Asset): Partial<Form> {
   (['name', 'category', 'serial_number', 'asset_tag', 'brand', 'model', 'location', 'condition', 'purchase_date', 'purchase_price', 'supplier', 'warranty_end', 'notes'] as const)
     .forEach(k => { const v = a[k]; out[k] = v == null ? '' : String(v).slice(0, k.endsWith('date') || k === 'warranty_end' ? 10 : undefined); });
   return out as Partial<Form>;
+}
+
+function WithGenerate({ children, onGenerate, busy }: { children: ReactNode; onGenerate: () => void; busy?: boolean }) {
+  const { t } = useLang();
+  return (
+    <div style={{ position: 'relative' }}>
+      {children}
+      <button type="button" onClick={onGenerate} disabled={busy} title={t('inv_generate')}
+        style={{ position: 'absolute', insetInlineEnd: 6, top: 30, height: 30, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '0 9px', borderRadius: 8, border: 'none', background: '#e4f2f4', color: '#0b5f72', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+        {busy ? <Spinner size={12} /> : <Sparkles size={13} />}{t('inv_generate')}
+      </button>
+    </div>
+  );
 }
 
 const Label = ({ children }: { children: ReactNode }) => <div style={{ fontSize: 12.5, fontWeight: 600, color: '#33474f', marginBottom: 8 }}>{children}</div>;
@@ -152,7 +183,7 @@ export function AssignModal({ asset, onClose }: { asset: Asset; onClose: () => v
   const [cond, setCond] = useState<AssetCondition>(asset.condition ?? 'good');
   const [note, setNote] = useState('');
   const [file, setFile] = useState(true);
-  const { data, isLoading } = useQuery({ queryKey: ['employees', 'inventory'], queryFn: () => listEmployees({ status: 'active', limit: 1000 }) });
+  const { data, isLoading } = useQuery({ queryKey: ['employees', 'inventory'], queryFn: loadPeople });
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return (data?.data ?? []).filter(e => e.id !== asset.employee_id && (!s || `${e.full_name} ${e.department ?? ''} ${e.position ?? ''}`.toLowerCase().includes(s)));
@@ -194,7 +225,9 @@ export function AssignModal({ asset, onClose }: { asset: Asset; onClose: () => v
                 style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 12px', border: 'none', borderBottom: '1px solid #f1f4f5', background: on ? '#e4f2f4' : '#fff', fontFamily: 'inherit', textAlign: 'start', cursor: 'pointer' }}>
                 <span style={{ width: 30, height: 30, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: avatarGradient(e.full_name), color: '#fff', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{initialsOf(e.full_name)}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: '#0a1c24' }}>{e.full_name}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 600, color: '#0a1c24' }}>{e.full_name}
+                    {e.status === 'intern' && <span style={{ fontSize: 10.5, fontWeight: 700, padding: '1px 7px', borderRadius: 99, background: '#ece9fb', color: '#5444b8' }}>{t('inv_intern')}</span>}
+                  </span>
                   <span style={{ display: 'block', fontSize: 12, color: '#5f7079' }}>{[e.position, e.department].filter(Boolean).join(' · ') || '—'}</span>
                 </span>
                 {on && <CircleCheck size={17} color="#0e6f84" />}
@@ -297,6 +330,7 @@ export function AssetDetailDrawer({ id, onClose, onEdit, company, locale }: {
   const notify = useNotify();
   const qc = useQueryClient();
   const [modal, setModal] = useState<'assign' | 'return' | null>(null);
+  const [openedAt] = useState(() => Date.now());
   const { data: a, isLoading, error } = useQuery({ queryKey: ['asset', id], queryFn: () => getAsset(id) });
   const status = useMutation({
     mutationFn: (s: 'available' | 'repair' | 'retired' | 'lost') => setAssetStatus(id, { status: s }),
@@ -310,7 +344,7 @@ export function AssetDetailDrawer({ id, onClose, onEdit, company, locale }: {
   });
 
   const cat = categoryOf(a?.category);
-  const warrantyLeft = a?.warranty_end ? Math.ceil((new Date(a.warranty_end).getTime() - Date.now()) / 864e5) : null;
+  const warrantyLeft = a?.warranty_end ? Math.ceil((new Date(a.warranty_end).getTime() - openedAt) / 864e5) : null;
   const held = a?.status === 'assigned' && a.employees;
   const gone = a?.status === 'retired' || a?.status === 'lost';
 
@@ -368,7 +402,13 @@ export function AssetDetailDrawer({ id, onClose, onEdit, company, locale }: {
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 132px', gap: 16, alignItems: 'start' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 16px', borderRadius: 16, border: '1px solid #e2e8eb', background: '#fff', flexWrap: 'wrap' }}>
+                <span style={{ flex: '1 1 220px', display: 'flex', justifyContent: 'center' }} dangerouslySetInnerHTML={{ __html: barcodeSvg(barcodeValue(a), { height: 52, module: 1.6 }) }} />
+                <button type="button" className="inv-ghost" style={{ height: 38 }} onClick={() => printLabels([a], company) || notify.error(t('inv_popup_blocked'))}>
+                  <Printer size={15} />{t('inv_print_label')}
+                </button>
+              </div>
               <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 16px' }}>
                 <Info k={t('inv_f_brand')} v={[a.brand, a.model].filter(Boolean).join(' ')} />
                 <Info k={t('inv_f_serial')} v={a.serial_number} mono />
@@ -379,11 +419,6 @@ export function AssetDetailDrawer({ id, onClose, onEdit, company, locale }: {
                 <Info k={t('inv_f_supplier')} v={a.supplier} />
                 <Info k={t('inv_f_warranty')} v={a.warranty_end ? dmy(a.warranty_end) : null} />
               </dl>
-              <button type="button" onClick={() => printLabels([a], company) || notify.error(t('inv_popup_blocked'))} title={t('inv_print_label')}
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 10, borderRadius: 14, border: '1px solid #e2e8eb', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
-                <span dangerouslySetInnerHTML={{ __html: qrSvg(assetLink(a.id), 108) }} />
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 600, color: '#0e6f84' }}><QrCode size={13} />{t('inv_print_label')}</span>
-              </button>
             </div>
             {a.notes && <div style={{ fontSize: 13.5, lineHeight: 1.55, color: '#33474f', padding: '12px 14px', borderRadius: 12, background: '#f8fafb', whiteSpace: 'pre-wrap' }}>{a.notes}</div>}
 
