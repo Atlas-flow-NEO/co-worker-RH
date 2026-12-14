@@ -9,7 +9,7 @@ from supabase import Client
 SECTIONS = ("company", "prefs", "leave", "docs", "assets", "security")
 
 DEFAULTS: dict[str, dict[str, Any]] = {
-    "company": {"name": "Tython SARL", "sector": "", "ice": "", "rc": "", "if": "", "cnss": "", "address": "", "city": "Casablanca", "phone": "", "email": ""},
+    "company": {"name": "Atlas NéoDig", "sector": "", "ice": "", "rc": "", "if": "", "cnss": "", "address": "", "city": "Casablanca", "phone": "", "email": ""},
     "prefs": {"lang": "fr", "tz": "Africa/Casablanca", "date": "dmy", "cur": "MAD", "days": [1, 1, 1, 1, 1, 0, 0]},
     # Code du travail: 1.5 working days per month of service, +1.5 per 5 years of seniority, 30 days max.
     "leave": {"monthly": 1.5, "bonus": 1.5, "cap": 30, "flow": "mgr-rh", "off_holidays": []},

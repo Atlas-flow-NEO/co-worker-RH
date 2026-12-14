@@ -47,7 +47,7 @@ def create_accounts():
     # You can change these details as needed
     NEW_HR_EMAIL = "admin.rh@wedy.ma"
     NEW_HR_PASS  = "admin1234"
-    NEW_HR_NAME  = "Wedy Admin"
+    NEW_HR_NAME  = "Atam Admin"
     
     hr_id = get_or_create_user(NEW_HR_EMAIL, NEW_HR_PASS, NEW_HR_NAME)
     upsert_role(hr_id, "hr", NEW_HR_NAME)
@@ -56,7 +56,7 @@ def create_accounts():
     # You can change these details as needed
     NEW_EMP_EMAIL = "employee.wedy@wedy.ma"
     NEW_EMP_PASS  = "employee1234"
-    NEW_EMP_NAME  = "Wedy Employee"
+    NEW_EMP_NAME  = "Atam Employee"
     
     emp_id = get_or_create_user(NEW_EMP_EMAIL, NEW_EMP_PASS, NEW_EMP_NAME)
     upsert_role(emp_id, "employee", NEW_EMP_NAME)

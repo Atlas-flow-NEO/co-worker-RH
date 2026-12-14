@@ -24,7 +24,7 @@ export const useAppSettings = () => useQuery({ queryKey: ['app-settings'], query
 
 /** Initials of the company for the logo tile when no logo was uploaded. */
 export const companyInitials = (name?: string) => {
-  const words = (name || 'Wedy').split(/\s+/).filter(w => w && !['SARL', 'SA', 'SAS', 'SARLAU'].includes(w.toUpperCase()));
+  const words = (name || 'Atam').split(/\s+/).filter(w => w && !['SARL', 'SA', 'SAS', 'SARLAU'].includes(w.toUpperCase()));
   const s = words.length > 1 ? words.map(w => w[0]).join('') : (words[0] ?? 'W');
   return s.slice(0, 2).toUpperCase();
 };

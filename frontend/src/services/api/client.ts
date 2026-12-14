@@ -34,7 +34,7 @@ export const REFRESH_KEY = 'wedy_refresh';
 export const api = axios.create({ baseURL: BASE, timeout: 15000 });
 
 // ── Session renewal ───────────────────────────────────────────────────────────
-// The Tybot access token is short-lived. Instead of throwing the user out (and losing what they were typing):
+// The access token is short-lived. Instead of throwing the user out (and losing what they were typing):
 //   1. renew it silently with the refresh token when we have one (also shortly BEFORE it expires);
 //   2. otherwise ask for the password again in a dialog on top of the current page, then replay the request.
 

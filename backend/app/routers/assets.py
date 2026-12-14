@@ -1,84 +1,452 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException
-from supabase import Client
-from pydantic import BaseModel
-from datetime import datetime
+"""Inventaire du matériel: equipment register, hand-over / return with a signed PDF form, history, stats, CSV."""
+import asyncio
+import csv
+import io
+import os
+import re
+import uuid
+from datetime import date, datetime, timedelta
+from typing import Literal, Optional
 
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel, Field
+from supabase import Client
+
+from app.config import settings
 from app.database import get_db
-from app.dependencies import require_hr_or_admin, get_current_user
-from app.repositories import asset_repository
+from app.dependencies import require_hr_or_admin
+from app.repositories import asset_repository as repo
+from app.services import app_settings, asset_handover
+from app.services import storage as file_storage
+from app.services.audit import log_action
 
 router = APIRouter(prefix="/assets", tags=["Assets Management"])
 
-class AssetBase(BaseModel):
-    name: str
-    category: Optional[str] = None
-    serial_number: Optional[str] = None
-    employee_id: Optional[str] = None
-    status: str = "available"
-    notes: Optional[str] = None
+Status = Literal["available", "assigned", "repair", "retired", "lost"]
+Condition = Literal["new", "good", "fair", "damaged"]
+TAG_PREFIX = "ATN-"
 
-class AssetCreate(AssetBase):
-    pass
+EDITABLE = (
+    "name", "category", "serial_number", "asset_tag", "brand", "model", "location", "condition",
+    "purchase_date", "purchase_price", "supplier", "warranty_end", "photo_url", "notes",
+)
 
-class AssetUpdate(BaseModel):
-    name: Optional[str] = None
-    category: Optional[str] = None
-    serial_number: Optional[str] = None
+
+class AssetFields(BaseModel):
+    name: Optional[str] = Field(None, max_length=160)
+    category: Optional[str] = Field(None, max_length=60)
+    serial_number: Optional[str] = Field(None, max_length=120)
+    asset_tag: Optional[str] = Field(None, max_length=40)
+    brand: Optional[str] = Field(None, max_length=80)
+    model: Optional[str] = Field(None, max_length=120)
+    location: Optional[str] = Field(None, max_length=80)
+    condition: Optional[Condition] = None
+    purchase_date: Optional[date] = None
+    purchase_price: Optional[float] = Field(None, ge=0)
+    supplier: Optional[str] = Field(None, max_length=120)
+    warranty_end: Optional[date] = None
+    photo_url: Optional[str] = Field(None, max_length=400_000)
+    notes: Optional[str] = Field(None, max_length=2000)
+
+
+class AssetCreate(AssetFields):
+    name: str = Field(..., min_length=1, max_length=160)
     employee_id: Optional[str] = None
-    status: Optional[str] = None
-    notes: Optional[str] = None
-    assigned_at: Optional[datetime] = None
+
+
+class AssignBody(BaseModel):
+    employee_id: str
+    condition: Optional[Condition] = None
+    note: Optional[str] = Field(None, max_length=1000)
+    file_to_employee: bool = True
+
+
+class ReturnBody(BaseModel):
+    condition: Optional[Condition] = None
+    note: Optional[str] = Field(None, max_length=1000)
+    next_status: Literal["available", "repair"] = "available"
+    file_to_employee: bool = True
+
+
+class StatusBody(BaseModel):
+    status: Literal["available", "repair", "retired", "lost"]
+    note: Optional[str] = Field(None, max_length=1000)
+
+
+# ── helpers ───────────────────────────────────────────────────────────────────
+
+def _clean(payload: dict) -> dict:
+    out = {}
+    for k, v in payload.items():
+        if isinstance(v, str):
+            v = v.strip() or None
+        if isinstance(v, date):
+            v = v.isoformat()
+        out[k] = v
+    return out
+
+
+def _next_tag(db: Client) -> str:
+    n = 0
+    for r in repo.asset_tags(db).data or []:
+        m = re.fullmatch(re.escape(TAG_PREFIX) + r"(\d+)", r.get("asset_tag") or "")
+        if m:
+            n = max(n, int(m.group(1)))
+    return f"{TAG_PREFIX}{n + 1:04d}"
+
+
+def _get(db: Client, asset_id: str) -> dict:
+    rows = repo.get_asset(db, asset_id).data
+    if not rows:
+        raise HTTPException(status_code=404, detail="Matériel introuvable")
+    return rows[0]
+
+
+def _employee(db: Client, employee_id: str) -> dict:
+    rows = repo.get_employee(db, employee_id).data
+    if not rows:
+        raise HTTPException(status_code=404, detail="Employé introuvable")
+    return rows[0]
+
+
+def _event(db: Client, user: dict, asset_id: str, kind: str, **extra) -> dict:
+    rec = {"asset_id": asset_id, "kind": kind, "actor_id": user["id"], "actor_name": user.get("full_name") or user.get("email")}
+    rec.update({k: v for k, v in extra.items() if v is not None})
+    try:
+        return (repo.add_event(db, rec).data or [rec])[0]
+    except Exception as e:  # history must never block the action itself
+        print(f"[assets] event {kind} not saved: {e}")
+        return rec
+
+
+def _db_error(e: Exception) -> HTTPException:
+    msg = str(e)
+    if "duplicate key" in msg or "23505" in msg:
+        field = "code inventaire" if "asset_tag" in msg else "numéro de série"
+        return HTTPException(status_code=409, detail=f"Ce {field} existe déjà dans l'inventaire.")
+    return HTTPException(status_code=400, detail=f"Erreur base de données : {msg}")
+
+
+def _pdf(db: Client, asset: dict, employee: dict, event: dict) -> bytes:
+    sections, _ = app_settings.load(db)
+    return asset_handover.build(asset, employee, event, sections.get("company", {}), sections.get("assets", {}))
+
+
+def _file_pdf(db: Client, user: dict, asset: dict, employee: dict, event: dict) -> Optional[str]:
+    """Saves the hand-over form in the employee's documents (same storage as uploaded files)."""
+    try:
+        data = _pdf(db, asset, employee, event)
+        rel = f"employees/{employee['id']}/{uuid.uuid4().hex}.pdf"
+        full = os.path.join(settings.UPLOAD_DIR, rel)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "wb") as f:
+            f.write(data)
+        kind = "Restitution" if event.get("kind") == "returned" else "Remise"
+        label = asset.get("asset_tag") or asset.get("name")
+        rec = {
+            "employee_id": employee["id"], "name": f"{kind} matériel — {label}.pdf"[:150], "file_type": "autre",
+            "file_path": rel, "file_size": len(data), "mime_type": "application/pdf", "uploaded_by": user["id"],
+        }
+        res = db.table("employee_files").insert(rec).execute()
+        file_storage.durable_put(rel, data, "application/pdf")
+        return (res.data or [{}])[0].get("id")
+    except Exception as e:
+        print(f"[assets] hand-over form not filed: {e}")
+        return None
+
+
+# ── list / stats / export (static paths before /{asset_id}) ──────────────────
 
 @router.get("")
 async def list_assets(
     employee_id: Optional[str] = None,
     category: Optional[str] = None,
-    db: Client = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
-):
-    result = asset_repository.list_assets(db, employee_id, category)
-    return {"data": result.data, "count": len(result.data)}
-
-@router.post("", status_code=201)
-async def create_asset(
-    body: AssetCreate,
+    status: Optional[str] = None,
+    location: Optional[str] = None,
     db: Client = Depends(get_db),
     current_user: dict = Depends(require_hr_or_admin),
 ):
-    payload = body.model_dump()
-    if payload.get("employee_id") and not payload.get("assigned_at"):
-        payload["assigned_at"] = datetime.now().isoformat()
-        payload["status"] = "assigned"
-        
-    result = asset_repository.create_asset(db, payload)
-    return result.data[0]
+    rows = repo.list_assets(db, employee_id, category, status, location).data or []
+    return {"data": rows, "count": len(rows)}
+
+
+@router.get("/stats")
+async def asset_stats(db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
+    rows = repo.list_assets(db).data or []
+    today = date.today()
+    soon = today + timedelta(days=30)
+    by_status: dict[str, int] = {}
+    by_category: dict[str, dict] = {}
+    warranty, departed = [], []
+    value = 0.0
+    for a in rows:
+        st = a.get("status") or "available"
+        by_status[st] = by_status.get(st, 0) + 1
+        cat = a.get("category") or "autre"
+        c = by_category.setdefault(cat, {"count": 0, "value": 0.0})
+        c["count"] += 1
+        price = float(a.get("purchase_price") or 0)
+        if st not in ("retired", "lost"):
+            value += price
+            c["value"] += price
+        w = a.get("warranty_end")
+        if w and st not in ("retired", "lost") and today <= date.fromisoformat(w[:10]) <= soon:
+            warranty.append({"id": a["id"], "name": a["name"], "asset_tag": a.get("asset_tag"), "warranty_end": w})
+        emp = a.get("employees") or {}
+        if st == "assigned" and emp and emp.get("status") not in (None, "active"):
+            departed.append({"id": a["id"], "name": a["name"], "asset_tag": a.get("asset_tag"), "employee": emp.get("full_name")})
+    return {
+        "total": len(rows),
+        "value": round(value, 2),
+        "by_status": by_status,
+        "by_category": by_category,
+        "warranty_soon": sorted(warranty, key=lambda x: x["warranty_end"]),
+        "departed_holders": departed,
+    }
+
+
+EXPORT_COLS = [
+    ("asset_tag", "Code"), ("name", "Désignation"), ("category", "Catégorie"), ("brand", "Marque"), ("model", "Modèle"),
+    ("serial_number", "N° de série"), ("status", "Statut"), ("condition", "État"), ("location", "Site"),
+    ("holder", "Attribué à"), ("assigned_at", "Attribué le"), ("purchase_date", "Date d'achat"),
+    ("purchase_price", "Prix (MAD)"), ("supplier", "Fournisseur"), ("warranty_end", "Fin de garantie"), ("notes", "Notes"),
+]
+
+
+@router.get("/export.csv")
+async def export_assets(db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
+    rows = repo.list_assets(db).data or []
+    buf = io.StringIO()
+    buf.write("﻿")  # Excel opens UTF-8 correctly
+    w = csv.writer(buf, delimiter=";")
+    w.writerow([label for _, label in EXPORT_COLS])
+    for a in rows:
+        a = {**a, "holder": (a.get("employees") or {}).get("full_name")}
+        w.writerow(["" if a.get(k) is None else a.get(k) for k, _ in EXPORT_COLS])
+    return Response(
+        buf.getvalue(), media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="inventaire-{date.today().isoformat()}.csv"'},
+    )
+
+
+IMPORT_ALIASES = {
+    "name": ("désignation", "designation", "nom", "name", "article"),
+    "category": ("catégorie", "categorie", "category", "type"),
+    "brand": ("marque", "brand"),
+    "model": ("modèle", "modele", "model"),
+    "serial_number": ("n° de série", "numéro de série", "numero de serie", "serial", "serial_number", "sn"),
+    "asset_tag": ("code", "code inventaire", "asset_tag", "tag"),
+    "location": ("site", "lieu", "location", "emplacement"),
+    "purchase_date": ("date d'achat", "purchase_date", "achat"),
+    "purchase_price": ("prix (mad)", "prix", "price", "purchase_price", "valeur"),
+    "supplier": ("fournisseur", "supplier"),
+    "warranty_end": ("fin de garantie", "garantie", "warranty_end"),
+    "notes": ("notes", "remarques", "commentaire"),
+}
+
+
+@router.post("/import")
+async def import_assets(
+    file: UploadFile = File(...),
+    db: Client = Depends(get_db),
+    current_user: dict = Depends(require_hr_or_admin),
+):
+    import pandas as pd
+
+    raw = await file.read()
+    name = (file.filename or "").lower()
+    try:
+        if name.endswith((".xlsx", ".xls")):
+            df = pd.read_excel(io.BytesIO(raw))
+        else:
+            text = raw.decode("utf-8-sig", errors="replace")
+            df = pd.read_csv(io.StringIO(text), sep=None, engine="python")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Fichier illisible : {e}")
+
+    cols = {str(c).strip().lower(): c for c in df.columns}
+    mapping = {f: next((cols[a] for a in aliases if a in cols), None) for f, aliases in IMPORT_ALIASES.items()}
+    if not mapping["name"]:
+        raise HTTPException(status_code=400, detail="Colonne « Désignation » introuvable dans le fichier.")
+
+    created, errors = 0, []
+    for i, row in df.iterrows():
+        rec = {}
+        for f, col in mapping.items():
+            if col is None:
+                continue
+            v = row[col]
+            if pd.isna(v):
+                continue
+            if f in ("purchase_date", "warranty_end"):
+                try:
+                    v = pd.to_datetime(v, dayfirst=True).date().isoformat()
+                except Exception:
+                    continue
+            elif f == "purchase_price":
+                try:
+                    v = float(str(v).replace(" ", "").replace(",", "."))
+                except ValueError:
+                    continue
+            else:
+                v = str(v).strip()
+            rec[f] = v
+        if not rec.get("name"):
+            continue
+        rec.setdefault("asset_tag", _next_tag(db))
+        rec["status"] = "available"
+        try:
+            res = repo.create_asset(db, rec)
+            _event(db, current_user, res.data[0]["id"], "created", note="Import")
+            created += 1
+        except Exception as e:
+            errors.append({"line": int(i) + 2, "error": _db_error(e).detail})
+    log_action(db, current_user["id"], "IMPORT", "asset", None)
+    return {"created": created, "errors": errors[:50]}
+
+
+# ── single item ───────────────────────────────────────────────────────────────
+
+@router.post("", status_code=201)
+async def create_asset(body: AssetCreate, db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
+    payload = _clean(body.model_dump(exclude={"employee_id"}))
+    payload = {k: v for k, v in payload.items() if v is not None}
+    if not payload.get("name"):
+        raise HTTPException(status_code=400, detail="La désignation est obligatoire.")
+    payload.setdefault("asset_tag", _next_tag(db))
+    payload.setdefault("condition", "good")
+    payload["status"] = "available"
+    try:
+        asset = repo.create_asset(db, payload).data[0]
+    except Exception as e:
+        raise _db_error(e)
+    _event(db, current_user, asset["id"], "created", condition=payload.get("condition"))
+    log_action(db, current_user["id"], "CREATE", "asset", asset["id"])
+    if body.employee_id:
+        return await assign_asset(asset["id"], AssignBody(employee_id=body.employee_id), db, current_user)
+    return _get(db, asset["id"])
+
+
+@router.get("/{asset_id}")
+async def get_asset(asset_id: str, db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
+    asset = _get(db, asset_id)
+    try:
+        events = repo.list_events(db, asset_id).data or []
+    except Exception:
+        events = []
+    return {**asset, "events": events}
+
 
 @router.patch("/{asset_id}")
 async def update_asset(
-    asset_id: str,
-    body: AssetUpdate,
-    db: Client = Depends(get_db),
-    current_user: dict = Depends(require_hr_or_admin),
+    asset_id: str, body: AssetFields, db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)
 ):
-    payload = body.model_dump(exclude_none=True)
-    if "employee_id" in payload:
-        if payload["employee_id"]:
-            payload["status"] = "assigned"
-            payload["assigned_at"] = datetime.now().isoformat()
-        else:
-            payload["status"] = "available"
-            payload["assigned_at"] = None
-            
-    result = asset_repository.update_asset(db, asset_id, payload)
-    if not result.data:
-        raise HTTPException(status_code=404, detail="Asset not found")
-    return result.data[0]
+    before = _get(db, asset_id)
+    payload = _clean({k: v for k, v in body.model_dump(exclude_unset=True).items() if k in EDITABLE})
+    if "name" in payload and not payload["name"]:
+        raise HTTPException(status_code=400, detail="La désignation est obligatoire.")
+    if not payload:
+        return before
+    try:
+        repo.update_asset(db, asset_id, payload)
+    except Exception as e:
+        raise _db_error(e)
+    changed = [k for k, v in payload.items() if str(before.get(k) or "") != str(v or "")]
+    if changed:
+        _event(db, current_user, asset_id, "updated", note=", ".join(changed))
+    log_action(db, current_user["id"], "UPDATE", "asset", asset_id)
+    return _get(db, asset_id)
+
+
+@router.post("/{asset_id}/assign")
+async def assign_asset(
+    asset_id: str, body: AssignBody, db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)
+):
+    asset = _get(db, asset_id)
+    if asset.get("status") in ("retired", "lost"):
+        raise HTTPException(status_code=409, detail="Ce matériel est sorti de l'inventaire.")
+    if asset.get("status") == "assigned" and asset.get("employee_id") == body.employee_id:
+        raise HTTPException(status_code=409, detail="Ce matériel est déjà attribué à cette personne.")
+    emp = _employee(db, body.employee_id)
+    prev = asset.get("employees") or {}
+    if asset.get("employee_id") and asset.get("employee_id") != body.employee_id:
+        _event(db, current_user, asset_id, "returned", employee_id=asset["employee_id"], condition=asset.get("condition"),
+               note=f"Transféré à {emp['full_name']}")
+    cond = body.condition or asset.get("condition") or "good"
+    repo.update_asset(db, asset_id, {
+        "employee_id": emp["id"], "status": "assigned", "assigned_at": datetime.now().isoformat(), "condition": cond,
+    })
+    ev = _event(db, current_user, asset_id, "assigned", employee_id=emp["id"], condition=cond, note=body.note)
+    log_action(db, current_user["id"], "ASSIGN", "asset", asset_id)
+    fresh = _get(db, asset_id)
+    file_id = await asyncio.to_thread(_file_pdf, db, current_user, fresh, emp, ev) if body.file_to_employee else None
+    return {**fresh, "event_id": ev.get("id"), "filed": bool(file_id), "previous_holder": prev.get("full_name")}
+
+
+@router.post("/{asset_id}/return")
+async def return_asset(
+    asset_id: str, body: ReturnBody, db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)
+):
+    asset = _get(db, asset_id)
+    if not asset.get("employee_id"):
+        raise HTTPException(status_code=409, detail="Ce matériel n'est attribué à personne.")
+    emp = _employee(db, asset["employee_id"])
+    cond = body.condition or asset.get("condition") or "good"
+    next_status = "repair" if cond == "damaged" and body.next_status == "available" else body.next_status
+    repo.update_asset(db, asset_id, {"employee_id": None, "status": next_status, "assigned_at": None, "condition": cond})
+    ev = _event(db, current_user, asset_id, "returned", employee_id=emp["id"], condition=cond, note=body.note)
+    if next_status == "repair":
+        _event(db, current_user, asset_id, "repair", condition=cond)
+    log_action(db, current_user["id"], "RETURN", "asset", asset_id)
+    fresh = _get(db, asset_id)
+    file_id = await asyncio.to_thread(_file_pdf, db, current_user, {**fresh, "employees": emp}, emp, ev) if body.file_to_employee else None
+    return {**fresh, "event_id": ev.get("id"), "filed": bool(file_id)}
+
+
+@router.post("/{asset_id}/status")
+async def set_status(
+    asset_id: str, body: StatusBody, db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)
+):
+    asset = _get(db, asset_id)
+    if asset.get("employee_id"):
+        raise HTTPException(status_code=409, detail="Récupérez d'abord le matériel auprès de la personne qui l'a.")
+    kind = {"available": "repaired" if asset.get("status") == "repair" else "available", "repair": "repair",
+            "retired": "retired", "lost": "lost"}[body.status]
+    repo.update_asset(db, asset_id, {"status": body.status})
+    _event(db, current_user, asset_id, kind, note=body.note)
+    log_action(db, current_user["id"], "STATUS", "asset", asset_id)
+    return _get(db, asset_id)
+
+
+@router.get("/{asset_id}/handover.pdf")
+async def handover_pdf(
+    asset_id: str, event_id: Optional[str] = None, db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)
+):
+    asset = _get(db, asset_id)
+    if event_id:
+        rows = repo.get_event(db, event_id).data or []
+        if not rows or rows[0]["asset_id"] != asset_id or rows[0]["kind"] not in ("assigned", "returned"):
+            raise HTTPException(status_code=404, detail="Remise introuvable")
+        ev = rows[0]
+    elif asset.get("employee_id"):
+        events = [e for e in (repo.list_events(db, asset_id).data or []) if e["kind"] == "assigned"]
+        ev = events[0] if events else {"kind": "assigned", "created_at": asset.get("assigned_at"), "condition": asset.get("condition")}
+    else:
+        raise HTTPException(status_code=409, detail="Ce matériel n'est attribué à personne.")
+    emp_id = ev.get("employee_id") or asset.get("employee_id")
+    if not emp_id:
+        raise HTTPException(status_code=409, detail="Aucun collaborateur lié à cette remise.")
+    data = await asyncio.to_thread(_pdf, db, asset, _employee(db, emp_id), ev)
+    tag = re.sub(r"[^A-Za-z0-9-]", "", asset.get("asset_tag") or "materiel")
+    return StreamingResponse(io.BytesIO(data), media_type="application/pdf",
+                             headers={"Content-Disposition": f'inline; filename="fiche-{tag}.pdf"'})
+
 
 @router.delete("/{asset_id}", status_code=204)
-async def delete_asset(
-    asset_id: str,
-    db: Client = Depends(get_db),
-    current_user: dict = Depends(require_hr_or_admin),
-):
-    asset_repository.delete_asset(db, asset_id)
+async def delete_asset(asset_id: str, db: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
+    asset = _get(db, asset_id)
+    if asset.get("employee_id"):
+        raise HTTPException(status_code=409, detail="Récupérez d'abord le matériel avant de le supprimer.")
+    repo.delete_asset(db, asset_id)
+    log_action(db, current_user["id"], "DELETE", "asset", asset_id)

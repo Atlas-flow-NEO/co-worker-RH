@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { employeesListUrl } from '../../lib/listMemory';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calendar, FileText, Folder, User, Wallet, TrendingUp, type LucideIcon } from 'lucide-react';
+import { Boxes, Calendar, FileText, Folder, User, Wallet, TrendingUp, type LucideIcon } from 'lucide-react';
+import { EmployeeEquipment } from './inventory/EmployeeEquipment';
 import {
   getEmployee, updateEmployee, listEmployeeDocuments, listEmployeeFiles,
   uploadEmployeeFile, renameEmployeeFile, replaceEmployeeFileContent, deleteEmployeeFile, downloadEmployeeFile,
@@ -131,10 +132,11 @@ function EditForm({ employee, departments, onSave, onCancel, loading }: {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-type Tab = 'profil' | 'fichiers' | 'documents' | 'conges' | 'paie' | 'performance';
+type Tab = 'profil' | 'fichiers' | 'documents' | 'conges' | 'paie' | 'performance' | 'materiel';
 type Extracted = NonNullable<AnalysisResult['extracted']>;
 
 export type EmployeeFolderVals = {
+  tEquip: boolean; equipNode: React.ReactNode;
   backTo: string;
   name: string; initials: string; avatarGradient: string;
   statusLabel: string; statusBg: string; statusColor: string; statusDot: string;
@@ -192,7 +194,7 @@ export default function EmployeeFolderPage() {
     queryFn: () => getEmployee(id!),
     enabled: !!id,
   });
-  // the floating « Ask Wedy » launcher suggests questions about this very employee
+  // the floating « Ask Atam » launcher suggests questions about this very employee
   const askName = employee?.full_name;
   useProvideAskPrompts(askName ? [tf(t('ask_emp_1'), { name: askName }), tf(t('ask_emp_2'), { name: askName }), tf(t('ask_emp_3'), { name: askName })] : null);
 
@@ -400,8 +402,11 @@ export default function EmployeeFolderPage() {
       { key: 'conges', label: t('tab_leaves'), icon: Calendar },
       { key: 'paie', label: t('tab_payroll'), icon: Wallet },
       { key: 'performance', label: t('tab_performance'), icon: TrendingUp },
+      { key: 'materiel', label: t('tab_equipment'), icon: Boxes },
     ].map(x => ({ label: x.label, icon: x.icon, on: tab === x.key, color: tab === x.key ? '#ffffff' : '#52646d', go: () => setTab(x.key as Tab) })),
     tProfil: tab === 'profil', tFiles: tab === 'fichiers', tDocs: tab === 'documents', tLeaves: tab === 'conges', tPay: tab === 'paie', tPerf: tab === 'performance',
+    tEquip: tab === 'materiel',
+    equipNode: tab === 'materiel' ? <EmployeeEquipment employeeId={employee.id} employeeName={employee.full_name} active={employee.status === 'active' || employee.status === 'intern'} /> : null,
     personal, contractInfo, completeness, ringDash: `${(C * completeness / 100).toFixed(1)}px ${C.toFixed(1)}px`,
     hasMissing: missing.length > 0, missingLabel: missing.length ? `${t('emf_manquant')} : ${missing.join(', ')}.` : t('emf_toutes_les_informations'),
     goFiles: () => setTab('fichiers'),

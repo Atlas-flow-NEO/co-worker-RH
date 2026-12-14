@@ -23,7 +23,7 @@ interface Tile {
 const N = 18, T = 13, G = 2, C = T + G, S = N * C, R = S / 2;
 
 /**
- * The Wedy avatar cut into ~250 square tiles that fly in, float, scatter away from the cursor and
+ * The Atam avatar cut into ~250 square tiles that fly in, float, scatter away from the cursor and
  * spring back (design/Wedy Login.dc.html `data-bigmosaic`). Without motion the tiles just sit in place.
  */
 export function AvatarMosaic({ pointer, ref }: { pointer: RefObject<PanelPointer>; ref?: Ref<MosaicHandle> }) {
@@ -47,7 +47,7 @@ export function AvatarMosaic({ pointer, ref }: { pointer: RefObject<PanelPointer
         d.className = 'lg-mosaic-tile';
         d.style.width = `${T}px`;
         d.style.height = `${T}px`;
-        d.style.backgroundImage = 'url(/wedy-avatar.png)';
+        d.style.backgroundImage = 'url(/atam-avatar.png)';
         d.style.backgroundSize = `${S}px ${S}px`;
         d.style.backgroundPosition = `${-c * C}px ${-r * C}px`;
         frag.appendChild(d);

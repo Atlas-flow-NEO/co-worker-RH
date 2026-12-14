@@ -1,4 +1,4 @@
-/* hover / focus rules of Wedy Templates (style-hover / style-focus) */
+/* hover / focus rules of Atam Templates (style-hover / style-focus) */
 .tpl-f1:focus { border-color: #16b6c8 !important; box-shadow: 0 0 0 4px rgba(22,182,200,.14) !important; }
 .tpl-h2:hover { border-color: #b9dfe5 !important; box-shadow: 0 22px 44px -28px rgba(10,28,36,.5) !important; transform: translateY(-3px) !important; }
 .tpl-h3:hover { border-color: #9fb4bb !important; }

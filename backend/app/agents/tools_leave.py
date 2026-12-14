@@ -79,7 +79,7 @@ def who_is_absent(on_date: str = "") -> dict:
 
 @hr_tool(A, ("Jours fériés", "Public holidays", "الأعياد"))
 def list_holidays(year: int = 0) -> dict:
-    """Public holidays stored in Wedy (fixed and added lunar ones).
+    """Public holidays stored in Atam (fixed and added lunar ones).
 
     Args:
       year: Only this year (default: all).

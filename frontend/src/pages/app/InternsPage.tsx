@@ -1,4 +1,4 @@
-﻿// Stagiaires — the Employees layout (design handoff: « Wedy Employees, contract = Stage »): header actions, quick-filter
+﻿// Stagiaires — the Employees layout (design handoff: « Atam Employees, contract = Stage »): header actions, quick-filter
 // stats, filters, list / grid / kanban views, plus the full register table (« ETAT DES STAGIAIRES »). Interns are rows of
 // `employees` with status = intern; the register columns, the onboarding (checklist, mentor, objectives, evaluations) and the
 // documents are kept. A row opens the intern's file (side drawer).

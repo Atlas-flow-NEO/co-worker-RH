@@ -1,4 +1,4 @@
-// Floating "Ask Wedy" launcher on every management page: suggests what the Copilot can do about the page you are on
+// Floating "Ask Atam" launcher on every management page: suggests what the Copilot can do about the page you are on
 // (the prompts are real tasks its agents carry out) and sends the request to the Copilot, which starts working at once.
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -92,7 +92,7 @@ export function AskWedy() {
         </div>
       )}
       <button type="button" className={`askw-fab${open ? ' open' : ''}`} onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={t('ask_wedy_short')} title={t('ask_wedy_short')}>
-        <img src="/wedy-avatar.png" alt="" />
+        <img src="/atam-avatar.png" alt="" />
         <span className="askw-spark"><Sparkles size={11} /></span>
       </button>
     </div>

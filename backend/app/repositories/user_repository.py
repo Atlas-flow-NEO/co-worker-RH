@@ -33,6 +33,7 @@ def create_auth_user(supabase: Client, email: str, password: str, full_name: str
         "password":      password,
         "email_confirm": True,
         "user_metadata": {"full_name": full_name},
+        "app_metadata":  {"atam": True},  # accounts created by Atam may sign in (see auth_service._identity)
     })
 
 

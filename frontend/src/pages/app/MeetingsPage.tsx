@@ -62,7 +62,7 @@ function downloadIcs(m: Meeting) {
   const s = new Date(m.starts_at), e = new Date(s.getTime() + m.duration_min * 60000);
   const z = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = (x: string) => x.replace(/[\\,;]/g, c => `\\${c}`).replace(/\n/g, '\\n');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wedy//Meetings//FR', 'BEGIN:VEVENT', `UID:${m.id}@wedy`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(s)}`, `DTEND:${z(e)}`,
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Atam//Meetings//FR', 'BEGIN:VEVENT', `UID:${m.id}@wedy`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(s)}`, `DTEND:${z(e)}`,
     `SUMMARY:${esc(m.title)}`, m.place ? `LOCATION:${esc(m.place)}` : '', m.agenda.length ? `DESCRIPTION:${esc(m.agenda.map((a, i) => `${i + 1}. ${a.t}`).join('\n'))}` : '', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
   const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
   const a = document.createElement('a');
@@ -225,7 +225,7 @@ export default function MeetingsPage() {
     listNote, groups, cur: curVals,
     emptyPanel: (
       <div style={panelBox}>
-        <img src="/wedy-avatar.png" alt="" style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
+        <img src="/atam-avatar.png" alt="" style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
         <div style={{ marginTop: 12, fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 18, color: '#0a1c24' }}>{t('mtg_empty_title')}</div>
         <div style={{ marginTop: 6, lineHeight: 1.55 }}>{t(canEdit ? 'mtg_empty_hr' : 'mtg_empty_emp')}</div>
         {canEdit && !tableMissing && <button type="button" className="btn btn-primary" onClick={() => setPlanOpen(true)} style={{ marginTop: 16 }}><CalendarPlus size={15} /> {t('mtg_planifier_une_reunion')}</button>}

@@ -1,4 +1,4 @@
-/* hover / focus rules of Wedy Candidates */
+/* hover / focus rules of Atam Candidates */
 .cand-f1:focus { border-color: #16b6c8 !important; box-shadow: 0 0 0 4px rgba(22,182,200,.14) !important; }
 .cand-h1:hover { border-color: #b9dfe5 !important; box-shadow: 0 20px 40px -26px rgba(10,28,36,.45) !important; transform: translateY(-3px) !important; }
 .cand-h2:hover { background: #fbe9e6 !important; }

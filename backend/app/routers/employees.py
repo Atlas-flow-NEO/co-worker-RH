@@ -503,7 +503,30 @@ def update_employee(
 
     emp = response.data[0]
     log_action(supabase, current_user["id"], "UPDATE", "employee", emp["id"])
+    if data.get("status") and data["status"] not in ("active", "intern"):
+        _warn_equipment_on_departure(supabase, emp)
     return _serialize(emp)
+
+
+def _warn_equipment_on_departure(supabase: Client, emp: dict) -> None:
+    """An employee who leaves still holding company equipment: tell HR what to take back. Never raises."""
+    try:
+        held = (supabase.table("assets").select("name, asset_tag").eq("employee_id", emp["id"])
+                .eq("status", "assigned").execute().data or [])
+        if not held:
+            return
+        from app.services.audit import notify_hr
+        names = ", ".join(f"{a.get('asset_tag') or ''} {a['name']}".strip() for a in held[:5])
+        more = f" (+{len(held) - 5})" if len(held) > 5 else ""
+        notify_hr(
+            supabase,
+            title=f"Matériel à récupérer — {emp.get('full_name')}",
+            body=f"{emp.get('full_name')} quitte l'entreprise avec {len(held)} matériel(s) : {names}{more}.",
+            notif_type="warning",
+            link=f"/app/employees/{emp['id']}",
+        )
+    except Exception as e:
+        print(f"[employees] departure equipment check failed: {e}")
 
 
 @router.delete("/{employee_id}", status_code=204)

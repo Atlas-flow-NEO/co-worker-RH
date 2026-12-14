@@ -132,7 +132,7 @@ export function startLandingEngine(root: HTMLElement, opts: EngineOptions): () =
     }, +(el.dataset.cycle || 2800)));
   });
 
-  // ── rotator: "Wedy drafts / translates / files" ────────────────────────────
+  // ── rotator: "Atam drafts / translates / files" ────────────────────────────
   root.querySelectorAll<HTMLElement>('[data-rotator]').forEach(el => {
     const kids = [...el.children] as HTMLElement[];
     const mask = el.parentElement;
@@ -168,7 +168,7 @@ export function startLandingEngine(root: HTMLElement, opts: EngineOptions): () =
     observers.push(io);
   }
 
-  // ── mosaic: the Wedy avatar, cut into tiles, follows the cursor in the hero ─
+  // ── mosaic: the Atam avatar, cut into tiles, follows the cursor in the hero ─
   let mosaic: Mosaic | null = null;
   const mosaicEl = root.querySelector<HTMLElement>('[data-mosaic]');
   if (mosaicEl && full) {
@@ -180,7 +180,7 @@ export function startLandingEngine(root: HTMLElement, opts: EngineOptions): () =
       const dist = Math.hypot(ox + T / 2, oy + T / 2);
       if (dist > R - 2) continue;
       const d = document.createElement('div');
-      d.style.cssText = `position:absolute;left:0;top:0;width:${T}px;height:${T}px;border-radius:3px;background-color:rgba(15,38,46,.72);background-image:url(/wedy-avatar.png);background-size:${S}px ${S}px;background-position:${-c * C}px ${-r * C}px;box-shadow:0 0 0 .5px rgba(95,227,240,.28);will-change:transform`;
+      d.style.cssText = `position:absolute;left:0;top:0;width:${T}px;height:${T}px;border-radius:3px;background-color:rgba(15,38,46,.72);background-image:url(/atam-avatar.png);background-size:${S}px ${S}px;background-position:${-c * C}px ${-r * C}px;box-shadow:0 0 0 .5px rgba(95,227,240,.28);will-change:transform`;
       mosaicEl.appendChild(d);
       tiles.push({ el: d, ox, oy, n: dist / R, x: 0, y: 0, vx: 0, vy: 0, k: 0.17 - (dist / R) * 0.1 + Math.random() * 0.025, ph: Math.random() * 6.28, init: false });
     }

@@ -247,7 +247,7 @@ def _split_skills(text: str) -> List[str]:
     return out[:4]
 
 
-# Standard sheet (used when Wedy's AI is not available): 3 languages, adapted to the interview type and the job post.
+# Standard sheet (used when Atam's AI is not available): 3 languages, adapted to the interview type and the job post.
 _TPL = {
     "fr": {
         "intro": ("Accueil et présentation", [("Présentez-vous en quelques minutes : votre parcours et ce qui vous amène ici.", "Clarté, structure, aisance"),
@@ -342,7 +342,7 @@ def ai_scorecard(kind: str, lang: str, ad: Optional[dict], cand: dict, cv_text: 
         or f"Poste: {cand.get('position') or 'non précisé'}"
     if ad and ad.get("contenu"):
         job += "\nAnnonce:\n" + str(ad["contenu"])[:2500]
-    system = ("You are Wedy, the recruitment assistant of a Moroccan company. You prepare structured interview sheets. "
+    system = ("You are Atam, the recruitment assistant of a Moroccan company. You prepare structured interview sheets. "
               "Base every question on the job post and on what the CV really says. Never invent facts about the candidate.")
     user = (
         f"Prepare the sheet for a {TYPE_LABEL.get(kind, 'entretien')} with {cand.get('full_name')}.\n\n"
@@ -396,7 +396,7 @@ def _create_meeting(supabase: Client, user_id: str, cand: dict, kind: str, spec:
         res = supabase.table("meetings").insert({
             "title": title[:200], "kind": "int", "starts_at": spec.starts_at.isoformat(), "duration_min": spec.duration_min,
             "place": spec.place, "visio_url": spec.visio_url or meet_link, "participants": participants,
-            "prep_notes": f"{TYPE_LABEL.get(kind, 'Entretien').capitalize()} — fiche d'entretien dans Wedy › Entretiens.",
+            "prep_notes": f"{TYPE_LABEL.get(kind, 'Entretien').capitalize()} — fiche d'entretien dans Atam › Entretiens.",
             "created_by": user_id,
         }).execute()
         return (res.data or [{}])[0].get("id")
@@ -531,7 +531,7 @@ def get_interview_cv(id: UUID, format: str = Query("file", pattern="^(file|text)
 @router.post("/{id}/fiche")
 def generate_fiche(id: UUID, lang: str = Query("fr"), mode: str = Query("ai", pattern="^(ai|template)$"),
                    supabase: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
-    """Generate the interview sheet: Wedy writes it from the job post and the CV; the standard sheet when the AI is not available."""
+    """Generate the interview sheet: Atam writes it from the job post and the CV; the standard sheet when the AI is not available."""
     iv = _get(supabase, str(id))
     if "scorecard" not in iv:
         raise HTTPException(status_code=503, detail="interviews_migration_missing")
@@ -607,7 +607,7 @@ def link_meeting(id: UUID, spec: MeetingSpec, supabase: Client = Depends(get_db)
 
 @router.post("/{id}/synthese")
 def draft_synthesis(id: UUID, lang: str = Query("fr"), supabase: Client = Depends(get_db), _user: dict = Depends(require_hr_or_admin)):
-    """Wedy drafts the synthesis and a recommendation from the notes and scores only (not saved: the page shows it)."""
+    """Atam drafts the synthesis and a recommendation from the notes and scores only (not saved: the page shows it)."""
     iv = _get(supabase, str(id))
     sc = iv.get("scorecard") or {}
     lines = []
@@ -625,7 +625,7 @@ def draft_synthesis(id: UUID, lang: str = Query("fr"), supabase: Client = Depend
     if not lines:
         raise HTTPException(status_code=422, detail="nothing_to_summarize")
     cand = _candidate(supabase, iv["candidate_id"])
-    system = ("You are Wedy, a recruitment assistant. You write interview syntheses only from the interviewer's notes and scores. "
+    system = ("You are Atam, a recruitment assistant. You write interview syntheses only from the interviewer's notes and scores. "
               "Never invent facts, figures or opinions that are not in the notes.")
     user = (f"Candidate: {cand.get('full_name')} — position: {cand.get('position') or 'n/a'} — {TYPE_LABEL.get(iv.get('type'), 'entretien')}.\n"
             f"Overall score: {overall_score(sc.get('criteria') or []) or 'n/a'}/100.\nNotes:\n" + "\n".join(lines)[:8000] +

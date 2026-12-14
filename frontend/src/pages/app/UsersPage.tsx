@@ -7,12 +7,13 @@ import { toast } from 'sonner';
 import {
   UserPlus, ShieldCheck, Eye, EyeOff, Copy, CheckCircle, Shield, User,
   Link, Pencil, Minus, ShieldOff, Users, Briefcase,
-  UserMinus,
+  UserMinus, Mail,
 } from 'lucide-react';
 
 // ── API ────────────────────────────────────────────────────────────────────────
 const listUsers        = () => api.get('/users').then(r => r.data);
 const createUser       = (body: any) => api.post('/users/create-employee', body).then(r => r.data);
+const sendAccess       = (userId: string) => api.post(`/users/${userId}/send-access`).then(r => r.data);
 const changeUserRole   = (u: { email: string; full_name?: string }, role: string) =>
   api.patch('/users/role-by-email', { email: u.email, full_name: u.full_name ?? '', role }).then(r => r.data);
 const listDocRequests  = () => api.get('/users/document-requests').then(r => r.data).catch(() => []);
@@ -113,10 +114,19 @@ function CreateUserModal({ onClose, onSuccess }: { onClose: () => void; onSucces
           <CheckCircle size={22} style={{ color: 'var(--success-ink)', flexShrink: 0, marginTop: 2 }} />
           <div>
             <p style={{ fontWeight: 700, margin: '0 0 4px', color: '#065f46' }}>Compte créé avec succès</p>
-            <p style={{ fontSize: 13, color: '#065f46', margin: 0 }}>Transmettez ces identifiants à l'utilisateur.</p>
+            <p style={{ fontSize: 13, color: '#065f46', margin: 0 }}>
+              {created.email_sent
+                ? <>Un e-mail d'accès a été envoyé à <b>{created.email}</b> : la personne y choisit son mot de passe (lien valable 24 h).</>
+                : created.password ? "Transmettez ces identifiants à l'utilisateur." : "Le compte est créé."}
+            </p>
           </div>
         </div>
-        <div style={{ padding: '14px 16px', background: 'var(--subtle)', borderRadius: 10, fontFamily: 'monospace', fontSize: 14 }}>
+        {!created.email_sent && (
+          <div style={{ padding: '10px 12px', background: '#fbe9e6', borderRadius: 8, fontSize: 12.5, color: '#a33a28' }}>
+            L'e-mail d'accès n'a pas pu partir{created.email_error ? ` : ${created.email_error}` : ''}. Réessayez avec le bouton <Mail size={12} style={{ verticalAlign: -2 }} /> de la liste.
+          </div>
+        )}
+        {created.password && <div style={{ padding: '14px 16px', background: 'var(--subtle)', borderRadius: 10, fontFamily: 'monospace', fontSize: 14 }}>
           <div style={{ marginBottom: 8 }}><strong>Email :</strong> {created.email}</div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span><strong>Mot de passe :</strong> {created.password}</span>
@@ -125,7 +135,7 @@ function CreateUserModal({ onClose, onSuccess }: { onClose: () => void; onSucces
               {copied ? <><CheckCircle size={12} /> Copié</> : <><Copy size={12} /> Copier</>}
             </button>
           </div>
-        </div>
+        </div>}
         <button className="btn btn-primary" onClick={onClose} style={{ alignSelf: 'flex-end' }}>Fermer</button>
       </div>
     );
@@ -206,10 +216,10 @@ function CreateUserModal({ onClose, onSuccess }: { onClose: () => void; onSucces
       </div>
 
       <div>
-        <label className="label" style={{ marginBottom: 6, display: 'block' }}>Mot de passe *</label>
+        <label className="label" style={{ marginBottom: 6, display: 'block' }}>Mot de passe (optionnel)</label>
         <div style={{ position: 'relative' }}>
           <input type={showPwd ? 'text' : 'password'} className="input" value={password}
-            onChange={e => setPassword(e.target.value)} placeholder="Minimum 6 caractères"
+            onChange={e => setPassword(e.target.value)} placeholder="Vide : la personne le choisit depuis l'e-mail"
             style={{ width: '100%', paddingRight: 88 }} />
           <div style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: 4 }}>
             <button type="button" onClick={() => setShowPwd(!showPwd)}
@@ -228,12 +238,13 @@ function CreateUserModal({ onClose, onSuccess }: { onClose: () => void; onSucces
         {role === 'hr_admin'
           ? "L'Admin RH aura accès complet : employés, documents, congés, recrutement, paie et permissions."
           : "L'employé accède uniquement à son portail personnel (profil, congés, documents, formation)."}
+        {' '}Un e-mail d'accès part sur sa boîte professionnelle.
       </div>
 
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingTop: 4 }}>
         <button className="btn btn-secondary" onClick={onClose}>Annuler</button>
         <button className="btn btn-primary" onClick={() => mut.mutate()}
-          disabled={mut.isPending || !email || password.length < 6}>
+          disabled={mut.isPending || !email || (password.length > 0 && password.length < 6)}>
           {mut.isPending ? 'Création…' : 'Créer le compte'}
         </button>
       </div>
@@ -381,7 +392,7 @@ export default function UsersPage() {
     <Page>
       <PageHeader
         title="Utilisateurs et rôles"
-        subtitle="Qui peut voir et faire quoi dans Wedy."
+        subtitle="Qui peut voir et faire quoi dans Atam."
         action={
           <button
             className="btn btn-primary"
@@ -472,7 +483,7 @@ export default function UsersPage() {
               <div style={{ minWidth: 760 }}>
                 {/* Header */}
                 <div style={{
-                  display: 'grid', gridTemplateColumns: 'minmax(220px,2fr) 150px 90px 130px 110px 44px',
+                  display: 'grid', gridTemplateColumns: 'minmax(220px,2fr) 150px 90px 130px 110px 80px',
                   alignItems: 'center', padding: '10px 18px',
                   background: '#f8fafb', borderTop: '1px solid #eef2f4', borderBottom: '1px solid #eef2f4',
                   fontSize: 11, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text-2)',
@@ -494,7 +505,7 @@ export default function UsersPage() {
                 ) : (
                   filteredUsers.map((u: any, i: number) => (
                     <div key={u.email ?? i} style={{
-                      display: 'grid', gridTemplateColumns: 'minmax(220px,2fr) 150px 90px 130px 110px 44px',
+                      display: 'grid', gridTemplateColumns: 'minmax(220px,2fr) 150px 90px 130px 110px 80px',
                       alignItems: 'center', padding: '10px 18px',
                       borderBottom: i < filteredUsers.length - 1 ? '1px solid #eef2f4' : 'none',
                       background: '#fff',
@@ -542,6 +553,26 @@ export default function UsersPage() {
                           {u.is_active === false ? 'Inactif' : 'Actif'}
                         </span>
                       </span>
+                      <span style={{ display: 'flex', gap: 4 }}>
+                      {/* Send access e-mail */}
+                      <button
+                        type="button"
+                        title="Envoyer l'e-mail d'accès (lien pour choisir le mot de passe)"
+                        onClick={() => {
+                          const p = sendAccess(u.user_id);
+                          toast.promise(p, {
+                            loading: `Envoi à ${u.email}…`,
+                            success: `E-mail d'accès envoyé à ${u.email}`,
+                            error: (e: unknown) => getApiError(e, "Envoi impossible"),
+                          });
+                        }}
+                        style={{
+                          width: 32, height: 32, border: 'none', borderRadius: 8,
+                          background: 'transparent', color: 'var(--primary)',
+                          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                        <Mail size={15} />
+                      </button>
                       {/* Remove */}
                       <button
                         type="button"
@@ -554,6 +585,7 @@ export default function UsersPage() {
                         }}>
                         <UserMinus size={15} />
                       </button>
+                      </span>
                     </div>
                   ))
                 )}

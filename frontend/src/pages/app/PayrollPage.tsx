@@ -266,7 +266,7 @@ export default function PayrollPage() {
         <div style={{ flex: '2 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <RV as="div" variant="up" style={{ borderRadius: 20, background: '#ffffff', border: '1px solid #e2e8eb', overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px', flexWrap: 'wrap' }}>
-              <img src="/wedy-avatar.png" alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
+              <img src="/atam-avatar.png" alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
               <div style={{ flex: 1, minWidth: 200 }}>
                 <div style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 16 }}>{t('pay_ai_title')}</div>
                 <div style={{ fontSize: 13, color: '#52646d' }}>{!records.length ? t('pay_ai_empty') : open ? tf(t(open > 1 ? 'pay_ai_open_many' : 'pay_ai_open_one'), { n: open, ok: records.length - new Set(alerts.filter(a => !a.done && a.rec).map(a => a.rec!.id)).size }) : t('pay_ai_all_ok')}</div>

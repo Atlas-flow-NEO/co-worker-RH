@@ -1,4 +1,4 @@
-"""Main entry point for WEDY RH Platform v2.0 (Supabase SDK Version)"""
+"""Main entry point for ATAM RH Platform v2.0 (Supabase SDK Version)"""
 from fastapi import FastAPI, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -193,6 +193,6 @@ def _check_file_storage() -> None:
 
 @app.on_event("startup")
 async def on_startup():
-    logger.info(f"WEDY RH Platform started (SDK Mode)")
+    logger.info(f"ATAM RH Platform started (SDK Mode)")
     logger.info(f"   URL: {settings.SUPABASE_URL}")
     threading.Thread(target=_check_file_storage, daemon=True).start()  # network calls: never delay startup

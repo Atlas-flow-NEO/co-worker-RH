@@ -1,4 +1,4 @@
-// A page can tell the "Ask Wedy" launcher what is worth asking about *this* screen (e.g. the employee whose folder is open).
+// A page can tell the "Ask Atam" launcher what is worth asking about *this* screen (e.g. the employee whose folder is open).
 // Module-level store read with useSyncExternalStore, so providing prompts never triggers a state update inside an effect.
 import { useEffect, useSyncExternalStore } from 'react';
 

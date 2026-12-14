@@ -1,0 +1,34 @@
+/* Atam — Inventaire du matériel */
+.inv-ghost { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid #d6dfe3; background: #fff; color: #33474f; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s; }
+.inv-ghost:hover { border-color: #16b6c8; color: #0e6f84; }
+.inv-ghost:disabled { opacity: .6; cursor: default; }
+.inv-primary { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border: none; border-radius: 12px; background: linear-gradient(135deg,#0e6f84,#16b6c8); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: 0 12px 26px -12px rgba(22,182,200,.85); transition: transform .15s; }
+.inv-primary:hover { transform: translateY(-1px); }
+.inv-shine { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent); pointer-events: none; }
+
+.inv-catbar { display: flex; align-items: center; gap: 10px; padding: 3px 6px; margin: 0 -6px; border: none; border-radius: 8px; background: transparent; color: #cfdde1; font-family: inherit; cursor: pointer; }
+.inv-catbar:hover, .inv-catbar[aria-pressed="true"] { background: rgba(255,255,255,.06); color: #fff; }
+.inv-alert { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04); color: #dbe6e9; font-family: inherit; font-size: 12.5px; line-height: 1.4; cursor: pointer; transition: background .15s; }
+.inv-alert:hover { background: rgba(255,255,255,.09); }
+
+.inv-kpi { padding: 16px 18px; border-radius: 18px; background: #fff; border: 1px solid #e2e8eb; font-family: inherit; cursor: pointer; text-align: start; transition: border-color .15s, box-shadow .2s, transform .2s; }
+.inv-kpi:hover { border-color: #b7dde3; box-shadow: 0 14px 30px -22px rgba(14,111,132,.6); transform: translateY(-2px); }
+
+.inv-select { height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #d6dfe3; background: #fff; color: #33474f; font-family: inherit; font-size: 13.5px; cursor: pointer; }
+.inv-pill { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid #e2e8eb; background: #fff; color: #33474f; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .15s; }
+.inv-pill:hover { border-color: #b7dde3; }
+.inv-pill.is-on { background: #0a1c24; border-color: #0a1c24; color: #fff; }
+.inv-pill-n { font-family: 'Geist Mono', monospace; font-size: 11px; padding: 1px 6px; border-radius: 99px; background: #eef2f4; color: #52646d; }
+.inv-pill.is-on .inv-pill-n { background: rgba(255,255,255,.16); color: #fff; }
+
+.inv-row { display: grid; grid-template-columns: minmax(240px,2.2fr) 130px minmax(180px,1.5fr) 120px 130px 100px 32px; align-items: center; gap: 12px; padding: 10px 20px; }
+.inv-head { padding: 10px 20px; background: #f8fafb; border-bottom: 1px solid #eef2f4; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5f7079; }
+.inv-line { border-bottom: 1px solid #eef2f4; cursor: pointer; transition: background .15s; outline: none; }
+.inv-line:hover, .inv-line:focus-visible { background: #f6fbfc; }
+.inv-line:hover .wy-flip { color: #0e6f84; transform: translateX(2px); }
+
+.inv-card { display: flex; flex-direction: column; padding: 16px; border-radius: 16px; border: 1px solid #e2e8eb; background: #fff; font-family: inherit; cursor: pointer; transition: border-color .15s, box-shadow .2s, transform .2s; min-width: 0; }
+.inv-card:hover { border-color: #b7dde3; box-shadow: 0 16px 34px -24px rgba(14,111,132,.7); transform: translateY(-2px); }
+
+.inv-act { transition: filter .15s, transform .15s; }
+.inv-act:hover { filter: brightness(1.08); transform: translateY(-1px); }

@@ -12,7 +12,7 @@ const COMPACT_BELOW = 1100;
 /**
  * Employee portal header (design/WedyPortalNav.dc.html): logo + "Espace collaborateur", tabs, avatar.
  * Under 1100px of header width the tabs drop to their own scrollable row.
- * `showAsk` adds the dark "Demander à Wedy" button; it is off by default because employees have no copilot route yet.
+ * `showAsk` adds the dark "Demander à Atam" button; it is off by default because employees have no copilot route yet.
  */
 export function PortalNav({ showAsk = false }: { showAsk?: boolean }) {
   const { t } = useLang();
@@ -35,8 +35,8 @@ export function PortalNav({ showAsk = false }: { showAsk?: boolean }) {
     <header ref={hdrRef} className={cx('wy-pnav', compact && 'is-compact')}>
       <div className="wy-pnav-in">
         <Link to="/employee" className="wy-pnav-logo">
-          <img src="/wedy-avatar.png" alt="Wedy" />
-          <span className="wy-pnav-brand">Wedy</span>
+          <img src="/atam-avatar.png" alt="Atam" />
+          <span className="wy-pnav-brand">Atam</span>
           <span className="wy-pnav-chip">{t('portal_space_label')}</span>
         </Link>
 

@@ -1,11 +1,11 @@
-// Wedy Copilot — a multi-agent assistant (LangGraph on the backend): a supervisor sends each request to specialist agents
-// (employees, leave, recruitment, documents, performance, analytics, meetings) that act in Wedy with real tools. The page
+// Atam Copilot — a multi-agent assistant (LangGraph on the backend): a supervisor sends each request to specialist agents
+// (employees, leave, recruitment, documents, performance, analytics, meetings) that act in Atam with real tools. The page
 // streams their progress, shows every change for confirmation before it runs, and keeps the conversation.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowUp, BarChart3, Bot, Check, CircleAlert, ClipboardList, Copy, FileText, Info, Loader2, MessagesSquare, Pencil, Plus, RotateCcw, Scale, ShieldCheck, Sparkles, Square,
+  ArrowUp, BarChart3, Bot, Boxes, Check, CircleAlert, ClipboardList, Copy, FileText, Info, Loader2, MessagesSquare, Pencil, Plus, RotateCcw, Scale, ShieldCheck, Sparkles, Square,
   Target, Trash2, TrendingUp, UserCheck, Users, Video, X, Zap, CalendarClock, ExternalLink, type LucideIcon,
 } from 'lucide-react';
 import { RV } from '@/components/motion';
@@ -43,7 +43,7 @@ const AGENT_UI: Record<string, { icon: LucideIcon; bg: string; color: string }> 
   employees: { icon: Users, bg: '#e4f2f4', color: '#0e6f84' }, leave: { icon: CalendarClock, bg: '#fbefda', color: '#b06b0c' },
   recruitment: { icon: Target, bg: '#ece9fb', color: '#6d5ad6' }, documents: { icon: FileText, bg: '#e1f5ec', color: '#16a06b' },
   talent: { icon: TrendingUp, bg: '#fbe9e6', color: '#df5740' }, analytics: { icon: BarChart3, bg: '#e7f4f6', color: '#0e6f84' },
-  comms: { icon: Video, bg: '#e4f2f4', color: '#0b5f72' }, general: { icon: Scale, bg: '#eef2f4', color: '#33474f' },
+  inventory: { icon: Boxes, bg: '#fbefda', color: '#8a5207' }, comms: { icon: Video, bg: '#e4f2f4', color: '#0b5f72' }, general: { icon: Scale, bg: '#eef2f4', color: '#33474f' },
 };
 
 const CMDS = (t: (k: TKey) => string) => [
@@ -388,7 +388,7 @@ export default function CopilotPage() {
     const hasText = turn.blocks.some(b => b.k === 'text');
     return (
       <RV key={turn.id} variant="up" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', maxWidth: '94%' }}>
-        <img src="/wedy-avatar.png" alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: '#e4f2f4', border: '2px solid #ffffff', boxShadow: '0 4px 10px -4px rgba(10,28,36,.3)' }} />
+        <img src="/atam-avatar.png" alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: '#e4f2f4', border: '2px solid #ffffff', boxShadow: '0 4px 10px -4px rgba(10,28,36,.3)' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, flex: 1 }}>
           {out}
           {turn.status === 'running' && !hasText && (
@@ -470,7 +470,7 @@ export default function CopilotPage() {
       {/* ── Header ── */}
       <div className="cop-head" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 28px', background: 'rgba(255,255,255,.86)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderBottom: '1px solid #e2e8eb', flexWrap: 'wrap' }}>
         <span style={{ position: 'relative', flexShrink: 0 }}>
-          <img src="/wedy-avatar.png" alt="" style={{ display: 'block', width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
+          <img src="/atam-avatar.png" alt="" style={{ display: 'block', width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
           <span style={{ position: 'absolute', right: 0, bottom: 0, width: 11, height: 11, borderRadius: '50%', background: '#16a06b', border: '2px solid #ffffff' }} />
         </span>
         <div style={{ minWidth: 0 }}>
@@ -506,7 +506,7 @@ export default function CopilotPage() {
               <RV variant="scale" style={{ position: 'relative', width: 104, height: 104 }}>
                 <span className="wedy-spin-slow" style={{ ['--dur' as string]: '8s', position: 'absolute', inset: -14, borderRadius: '50%', background: 'conic-gradient(from 0deg,rgba(22,182,200,0) 0deg,rgba(22,182,200,0) 250deg,rgba(22,182,200,.9) 330deg,rgba(109,90,214,.9) 358deg,rgba(109,90,214,0) 360deg)', WebkitMask: 'radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))', mask: 'radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))' }} />
                 <span className="wedy-ping" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '1.5px solid rgba(22,182,200,.5)' }} />
-                <img src="/wedy-avatar.png" alt={t('copilot_title')} style={{ position: 'relative', display: 'block', width: 104, height: 104, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4', border: '3px solid #ffffff', boxShadow: '0 20px 50px -18px rgba(14,111,132,.6)' }} />
+                <img src="/atam-avatar.png" alt={t('copilot_title')} style={{ position: 'relative', display: 'block', width: 104, height: 104, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4', border: '3px solid #ffffff', boxShadow: '0 20px 50px -18px rgba(14,111,132,.6)' }} />
               </RV>
               <RV as="h1" variant="up" delay={120} style={{ margin: '26px 0 0', fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 'clamp(28px,3.4vw,42px)', lineHeight: 1.05, letterSpacing: '-.045em' }}>
                 {firstName ? tf(t('copilot_greeting_pre_name'), { name: firstName }) : t('copilot_greeting_pre')}{' '}

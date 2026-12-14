@@ -35,56 +35,38 @@ class UserRoleUpdate(BaseModel):
     role: str
 
 
-# ── List platform users (Tybot accounts + Wedy-only accounts) ─────────────────
+# ── List platform users (accounts of the Supabase Auth project) ───────────────
 
 @router.get("")
 async def list_users(
     db: Client = Depends(get_db),
     current_user: dict = Depends(require_hr_or_admin),
 ):
-    from app.services import tybot_auth
+    from app.services import auth_service
     try:
         roles_res = user_repository.list_user_roles(db)
         roles = {r["user_id"]: r for r in (roles_res.data or [])}
-        profiles = user_repository.list_profiles_summary(db).data or []
+        profiles = {p["user_id"]: p for p in (user_repository.list_profiles_summary(db).data or []) if p.get("user_id")}
+        accounts = auth_service.list_auth_users(db)
     except Exception as e:
         return {"data": [], "count": 0, "error": str(e)}
 
-    by_email = {(p.get("email") or "").lower(): p for p in profiles if p.get("email")}
-
-    def row(email, full_name, profile, source, is_active=True, tybot_roles=None):
-        uid = profile.get("user_id") if profile else None
-        raw_role = roles.get(uid, {}).get("role") if uid else None
-        return {
-            "user_id": uid,
-            "email": email,
-            "full_name": full_name,
-            "role": _to_display_role(raw_role),
-            "source": source,
-            "is_active": is_active,
-            "tybot_roles": tybot_roles or [],
-            "created_at": profile.get("created_at") if profile else None,
-        }
-
-    merged, seen, warning = [], set(), None
-    try:
-        for t in tybot_auth.list_tybot_users():
-            seen.add(t["email"])
-            p = by_email.get(t["email"])
-            merged.append(row(t["email"], (p or {}).get("full_name") or t["full_name"], p, "tybot", t["is_active"], t["tybot_roles"]))
-    except HTTPException as e:
-        warning = e.detail
-
-    # Wedy-only accounts (no Tybot account): keep them manageable
-    for email, p in by_email.items():
-        if email not in seen:
-            merged.append(row(email, p.get("full_name") or "", p, "wedy"))
-
-    merged.sort(key=lambda r: (r["role"] == "employee", (r["full_name"] or "").lower()))
-    out = {"data": merged, "count": len(merged)}
-    if warning:
-        out["warning"] = warning
-    return out
+    out = []
+    for u in accounts:
+        p = profiles.get(u["id"]) or {}
+        out.append({
+            "user_id": u["id"],
+            "email": u["email"],
+            "full_name": p.get("full_name") or u["full_name"] or u["email"].split("@")[0],
+            "role": _to_display_role(roles.get(u["id"], {}).get("role")),
+            "source": "atam",
+            "is_active": u["is_active"],
+            # invited but has not chosen a password yet
+            "pending": not u["confirmed"],
+            "created_at": p.get("created_at"),
+        })
+    out.sort(key=lambda r: (r["role"] == "employee", (r["full_name"] or "").lower()))
+    return {"data": out, "count": len(out)}
 
 
 # ── Update user role ───────────────────────────────────────────────────────────
@@ -129,14 +111,13 @@ async def update_role_by_email(
     db: Client = Depends(get_db),
     current_user: dict = Depends(require_hr_or_admin),
 ):
-    """Set the Wedy role of a person identified by e-mail (creates the Wedy account on first assignment)."""
-    from app.services import tybot_auth
+    """Set the Atam role of a person identified by e-mail. Unknown address: the account is created and an
+    invitation e-mail is sent (the person chooses their own password from the link)."""
+    from app.services import auth_service
     email = body.email.strip().lower()
-    known = {u["email"] for u in tybot_auth.list_tybot_users()}
-    local = db.table("profiles").select("user_id").ilike("email", email).limit(1).execute().data
-    if email not in known and not local:
-        raise HTTPException(status_code=404, detail="Cet email n'existe ni sur Tybot ni dans Wedy")
-    user_id = tybot_auth.resolve_wedy_user_id(db, email, body.full_name)
+    if "@" not in email:
+        raise HTTPException(status_code=400, detail="Adresse e-mail invalide")
+    user_id = auth_service.find_user_id(db, email) or auth_service.invite_user(db, email, body.full_name)
     return _apply_role(db, user_id, body.role, current_user)
 
 
@@ -163,10 +144,16 @@ async def create_user_account(
     full_name = (payload.get("full_name") or email.split("@")[0]).strip()
     role_raw  = payload.get("role", "employee")
 
-    if not email or not password:
-        raise HTTPException(status_code=400, detail="Email et mot de passe requis")
-    if len(password) < 6:
+    if not email:
+        raise HTTPException(status_code=400, detail="Email requis")
+    from app.services import auth_service
+    auth_service.check_email_domain(email)
+    # No password: the person chooses it from the access e-mail (recommended). A password set by HR stays possible.
+    if password and len(password) < 6:
         raise HTTPException(status_code=400, detail="Mot de passe minimum 6 caractères")
+    if not password:
+        import secrets
+        password = secrets.token_urlsafe(32)
 
     db_role = _to_db_role(role_raw)
 
@@ -200,12 +187,37 @@ async def create_user_account(
         except Exception:
             pass
 
+    # Access e-mail with a link to choose the password. The account exists even if the e-mail fails: HR can resend it.
+    email_error = None
+    try:
+        auth_service.send_access_email(db, email)
+    except HTTPException as e:
+        email_error = e.detail
+
     return {
-        "id":        user_id,
-        "email":     email,
-        "full_name": full_name,
-        "role":      _to_display_role(db_role),
+        "id":          user_id,
+        "email":       email,
+        "full_name":   full_name,
+        "role":        _to_display_role(db_role),
+        "email_sent":  email_error is None,
+        "email_error": email_error,
     }
+
+
+@router.post("/{user_id}/send-access")
+async def send_access(
+    user_id: str,
+    db: Client = Depends(get_db),
+    current_user: dict = Depends(require_hr_or_admin),
+):
+    """(Re)send the e-mail with a link to choose a password (new link, valid 24 h)."""
+    from app.services import auth_service
+    try:
+        u = db.auth.admin.get_user_by_id(user_id).user
+    except Exception:
+        raise HTTPException(status_code=404, detail="Compte introuvable")
+    auth_service.send_access_email(db, u.email)
+    return {"ok": True, "email": u.email}
 
 
 # ── List document requests (HR manages) ────────────────────────────────────────

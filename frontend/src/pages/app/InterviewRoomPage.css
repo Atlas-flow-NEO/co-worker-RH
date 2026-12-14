@@ -1,4 +1,4 @@
-/* Interview room — CV | sheet | meeting & decision (Wedy visual language) */
+/* Interview room — CV | sheet | meeting & decision (Atam visual language) */
 .room { display: flex; flex-direction: column; gap: 14px; padding: 18px 24px 28px; width: 100%; max-width: 1680px; }
 .room-loading { min-height: 60vh; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; color: #5f7079; }
 
@@ -194,7 +194,7 @@
 .room-closed > div { flex: 1; }
 .room-closed a { font-size: 12.5px; font-weight: 600; color: #0e6f84; text-decoration: none; }
 
-/* Wedy Visio in the meeting card */
+/* Atam Visio in the meeting card */
 .room-visio { margin: 4px 0 6px; padding: 10px; border-radius: 12px; background: #f2f9fa; border: 1px solid #d7ecef; }
 .room-visio .room-meet-row { padding: 0 0 8px; }
 .room-visio-btns { display: flex; gap: 6px; flex-wrap: wrap; }

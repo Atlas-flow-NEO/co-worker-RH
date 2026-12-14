@@ -109,7 +109,7 @@ export default function PostulerPage() {
     <div style={{ minHeight: '100vh', background: '#f3f6f7', color: '#0a1c24', fontFamily: "'Geist',system-ui,sans-serif" }}>
       <header style={{ position: 'sticky', top: 0, zIndex: 30, background: 'rgba(243,246,247,.86)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', borderBottom: '1px solid #e2e8eb' }}>
         <div style={{ maxWidth: 1140, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 24px' }}>
-          <img src="/wedy-avatar.png" alt="" style={{ width: 36, height: 36, borderRadius: 10, objectFit: 'cover', background: '#0f262e' }} />
+          <img src="/atam-avatar.png" alt="" style={{ width: 36, height: 36, borderRadius: 10, objectFit: 'cover', background: '#0f262e' }} />
           <span style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 16 }}>{t('apply_careers')}</span>
           {ads.filter(a => a.is_active).length > 0 && <span style={{ marginInlineStart: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: '#33474f' }}><Briefcase size={14} />{tf(t('apply_open_n'), { n: ads.filter(a => a.is_active).length })}</span>}
         </div>
@@ -228,7 +228,7 @@ export default function PostulerPage() {
               </div>
             </RV>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 14, fontSize: 12, color: '#7d8f97' }}><img src="/wedy-avatar.png" alt="" style={{ width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />{t('apply_powered')}</div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 14, fontSize: 12, color: '#7d8f97' }}><img src="/atam-avatar.png" alt="" style={{ width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />{t('apply_powered')}</div>
         </div>
       </div>
     </div>

@@ -24,8 +24,8 @@ export function Sidebar({ unreadCount, pendingRequests, roleLabel, onNavigate }:
       <div className="wy-side-glow" aria-hidden="true" />
 
       <Link to="/app" className="wy-side-logo" onClick={onNavigate}>
-        <img src="/wedy-avatar.png" alt="Wedy" />
-        <span className="wy-side-brand">Wedy</span>
+        <img src="/atam-avatar.png" alt="Atam" />
+        <span className="wy-side-brand">Atam</span>
         <span className="wy-side-chip">RH</span>
       </Link>
 

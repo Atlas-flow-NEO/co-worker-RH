@@ -1,4 +1,4 @@
-// Wedy Visio call UI: preview before joining, then the video grid, the controls, the chat and the invite link.
+// Atam Visio call UI: preview before joining, then the video grid, the controls, the chat and the invite link.
 // `mode="page"` fills the screen (/visio/:room); `mode="dock"` is the floating panel of the interview room.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {

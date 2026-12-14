@@ -7,3 +7,7 @@
 @media (max-width: 720px) { .ptl-wide { grid-column: auto !important; } }
 .pdoc-dl:hover { background: #e4f2f4 !important; color: #0e6f84 !important; }
 .apl-drop:hover { border-color: #16b6c8 !important; }
+
+/* Mon matériel */
+.pm-report { margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-radius: 11px; border: 1px solid #d6dfe3; background: #fff; color: #33474f; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+.pm-report:hover { border-color: #df9326; color: #8a5207; background: #fffaf2; }

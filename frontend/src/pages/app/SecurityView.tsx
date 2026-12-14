@@ -1,5 +1,5 @@
 // Generated from design_handoff_wedy/design/Wedy Security.dc.html by scripts/dc2jsx.mjs, then edited by hand:
-// session timeout and IP allow-list are enforced settings; sign-in, 2FA and passwords belong to the Tybot account.
+// session timeout and IP allow-list are enforced settings; sign-in, 2FA and passwords belong to the Supabase Auth account.
 // The markup keeps the reference's exact inline styles; `v` is the page logic (the reference's renderVals()).
 import { Fragment, type CSSProperties } from 'react';
 import { Building, GlobeLock, ShieldCheck, Smartphone, Timer, X } from 'lucide-react';

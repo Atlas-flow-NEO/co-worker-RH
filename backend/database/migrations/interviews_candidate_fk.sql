@@ -1,4 +1,4 @@
--- interviews.candidate_id pointed to profiles(id), but Wedy's candidates are rows of employees (status = 'candidate').
+-- interviews.candidate_id pointed to profiles(id), but Atam's candidates are rows of employees (status = 'candidate').
 -- Scheduling an interview (HR or the careers page) failed with:
 --   insert or update on table "interviews" violates foreign key constraint "interviews_candidate_id_fkey"
 -- The key now points to rh.employees. NOT VALID: older rows are not re-checked, new ones are.

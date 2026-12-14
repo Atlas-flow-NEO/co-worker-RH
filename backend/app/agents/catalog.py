@@ -24,7 +24,7 @@ AGENTS: dict[str, dict] = {
     "recruitment": {
         "label": ("Recrutement", "Recruitment", "التوظيف"),
         "route": "Hiring: job posts (list, publish — the agent writes the ad —, close), applications grouped by post, candidate files, moving candidates "
-                 "in the pipeline or rejecting them, interviews (list, schedule with a Wedy video meeting), hiring a candidate.",
+                 "in the pipeline or rejecting them, interviews (list, schedule with a Atam video meeting), hiring a candidate.",
         "prompt": "You run recruitment: job posts, applications by post, candidates' pipeline, interviews and hiring. When asked to publish a job post, you write "
                   "the whole ad yourself (hook, missions, profile, what we offer, call to apply; plain text with « • » bullets) in the requested language and "
                   "never invent a salary or a perk that the user did not give.",
@@ -56,10 +56,21 @@ AGENTS: dict[str, dict] = {
         "examples": [("Donne-moi les indicateurs RH du mois", "Give me this month's HR indicators", "أعطني مؤشرات الموارد البشرية لهذا الشهر"),
                      ("Génère la paie de ce mois", "Generate this month's payroll", "أنشئ رواتب هذا الشهر")],
     },
+    "inventory": {
+        "label": ("Inventaire", "Inventory", "الجرد"),
+        "route": "Company equipment (laptops, phones, screens, badges, vehicles…): who holds what, what is in stock or in repair, fleet value, "
+                 "warranties ending, equipment still held by people who left, an item's history, assigning an item to someone, taking it back.",
+        "prompt": "You manage the equipment inventory: find items and their holders, give totals and alerts, hand items over to employees and take them back "
+                  "(each hand-over or return produces a PDF form filed in the employee's documents). Identify items by their inventory code when you can.",
+        "kw": ("matériel", "materiel", "equipment", "inventaire", "inventory", "ordinateur", "laptop", "pc", "téléphone", "telephone", "phone", "écran", "badge",
+               "véhicule", "voiture", "stock", "garantie", "warranty", "atn-", "معدات", "جرد", "حاسوب", "هاتف"),
+        "examples": [("Qui a l'ordinateur ATN-0003 ?", "Who has laptop ATN-0003?", "من لديه الحاسوب ATN-0003؟"),
+                     ("Quel matériel est en stock ?", "What equipment is in stock?", "ما هي المعدات المتوفرة في المخزون؟")],
+    },
     "comms": {
         "label": ("Réunions & notifications", "Meetings & notifications", "الاجتماعات والإشعارات"),
-        "route": "Meetings: list, schedule a meeting with its free Wedy video room and agenda; send an in-app notification to an employee.",
-        "prompt": "You schedule meetings (each has a free Wedy video room) and notify employees.",
+        "route": "Meetings: list, schedule a meeting with its free Atam video room and agenda; send an in-app notification to an employee.",
+        "prompt": "You schedule meetings (each has a free Atam video room) and notify employees.",
         "kw": ("réunion", "reunion", "meeting", "visio", "agenda", "notifi", "prévenir", "rappel", "اجتماع", "إشعار", "فيديو"),
         "examples": [("Planifie une réunion RH jeudi à 9h30 avec Salma et Imane", "Schedule an HR meeting Thursday at 9:30 with Salma and Imane", "برمج اجتماع الموارد البشرية الخميس 9:30 مع سلمى وإيمان")],
     },

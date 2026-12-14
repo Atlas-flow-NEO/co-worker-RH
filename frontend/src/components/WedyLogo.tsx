@@ -8,8 +8,8 @@ export function WedyLogo({ size = 28, showText = true, mono = false }: {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
       <img
-        src="/wedy-avatar.png"
-        alt="Wedy"
+        src="/atam-avatar.png"
+        alt="Atam"
         width={size}
         height={size}
         draggable={false}
@@ -33,7 +33,7 @@ export function WedyLogo({ size = 28, showText = true, mono = false }: {
           color: mono ? '#fff' : 'var(--ink)',
           lineHeight: 1,
         }}>
-          Wedy
+          Atam
         </span>
       )}
     </div>

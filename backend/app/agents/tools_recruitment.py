@@ -230,12 +230,12 @@ def _itv_preview(a: dict) -> dict:
     kinds = {"rh": ("RH", "HR", "الموارد البشرية"), "technical": ("technique", "technical", "تقني"), "final": ("final", "final", "نهائي")}
     return {"summary": tr(f"Planifier un entretien {tr(*kinds.get(a.get('type', 'rh'), kinds['rh']))} avec {c['full_name']}", f"Schedule a {tr(*kinds.get(a.get('type', 'rh'), kinds['rh']))} interview with {c['full_name']}", f"برمجة مقابلة {tr(*kinds.get(a.get('type', 'rh'), kinds['rh']))} مع {c['full_name']}"),
             "details": [[tr("Date", "Date", "التاريخ"), d.isoformat()], [tr("Horaire", "Time", "الوقت"), f"{s} – {e}"], [tr("Recruteurs", "Interviewers", "المحاورون"), a.get("interviewers") or "—"],
-                        [tr("Réunion", "Meeting", "الاجتماع"), tr("créée avec visio Wedy", "created with Wedy video", "تُنشأ مع فيديو Wedy")]]}
+                        [tr("Réunion", "Meeting", "الاجتماع"), tr("créée avec visio Atam", "created with Atam video", "تُنشأ مع فيديو Atam")]]}
 
 
 @hr_tool(A, ("Planifier un entretien", "Schedule an interview", "برمجة مقابلة"), write=True, preview=_itv_preview)
 def schedule_interview(candidate: str, date: str, start_time: str, end_time: str = "", type: str = "rh", interviewers: str = "", meet_link: str = "") -> dict:
-    """Schedule an interview with a candidate. A meeting with the free Wedy video room is created in Réunions and the
+    """Schedule an interview with a candidate. A meeting with the free Atam video room is created in Réunions and the
     candidate's stage moves to « Entretien ».
 
     Args:

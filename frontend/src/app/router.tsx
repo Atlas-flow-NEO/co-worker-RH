@@ -6,6 +6,7 @@ import { AppShellEmployee } from '@/components/layout/AppShellEmployee';
 
 import LandingPage from '@/pages/marketing/LandingPage';
 import LoginPage from '@/pages/LoginPage';
+import ResetPasswordPage from '@/pages/ResetPasswordPage';
 
 // HR pages
 import DashboardPage from '@/pages/app/DashboardPage';
@@ -19,6 +20,7 @@ import RecruitmentPage from '@/pages/app/RecruitmentPage';
 import PerformancePage from '@/pages/app/PerformancePage';
 import TimeOffPage from '@/pages/app/TimeOffPage';
 import PayrollPage from '@/pages/app/PayrollPage';
+import InventoryPage from '@/pages/app/inventory/InventoryPage';
 import AnalyticsPage from '@/pages/app/AnalyticsPage';
 import AuditPage from '@/pages/app/AuditPage';
 import IntegrationsPage from '@/pages/app/IntegrationsPage';
@@ -51,6 +53,7 @@ import MyLeavePage from '@/pages/employee/MyLeavePage';
 import MyDocumentsPage from '@/pages/employee/MyDocumentsPage';
 import MyProfilePage from '@/pages/employee/MyProfilePage';
 import MyTrainingPage from '@/pages/employee/MyTrainingPage';
+import MyEquipmentPage from '@/pages/employee/MyEquipmentPage';
 
 const Loader = () => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
@@ -87,6 +90,7 @@ export function AppRoutes() {
       {/* Public */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/postuler/:id" element={<PostulerPage />} />
       <Route path="/visio/:room" element={<VisioPage />} />
 
@@ -105,6 +109,7 @@ export function AppRoutes() {
       <Route path="/app/absences" element={<RequireHR><AbsencesPage /></RequireHR>} />
       <Route path="/app/requests" element={<RequireHR><RequestsPage /></RequireHR>} />
       <Route path="/app/payroll" element={<RequireHR><PayrollPage /></RequireHR>} />
+      <Route path="/app/inventory" element={<RequireHR><InventoryPage /></RequireHR>} />
       <Route path="/app/performance" element={<RequireHR><PerformancePage /></RequireHR>} />
       <Route path="/app/integrations" element={<RequireHR><IntegrationsPage /></RequireHR>} />
       <Route path="/app/notifications" element={<RequireHR><NotificationsPage /></RequireHR>} />
@@ -134,6 +139,7 @@ export function AppRoutes() {
       <Route path="/employee/documents" element={<RequireEmployee><MyDocumentsPage /></RequireEmployee>} />
       <Route path="/employee/profil" element={<RequireEmployee><MyProfilePage /></RequireEmployee>} />
       <Route path="/employee/formation" element={<RequireEmployee><MyTrainingPage /></RequireEmployee>} />
+      <Route path="/employee/materiel" element={<RequireEmployee><MyEquipmentPage /></RequireEmployee>} />
       <Route path="/employee/orgchart" element={<RequireEmployee><OrgChartPage readOnly /></RequireEmployee>} />
       <Route path="/employee/meetings" element={<RequireEmployee><MeetingsPage /></RequireEmployee>} />
 

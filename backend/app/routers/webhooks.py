@@ -73,6 +73,6 @@ def test_webhook(
     rows = supabase.table("webhooks").select("*").eq("id", hook_id).limit(1).execute().data or []
     if not rows:
         raise HTTPException(status_code=404, detail="Webhook not found")
-    status = webhook_service.deliver(rows[0], "test", {"message": "Wedy webhook test"})
+    status = webhook_service.deliver(rows[0], "test", {"message": "Atam webhook test"})
     webhook_service._record(supabase, hook_id, status)
     return {"status": status}

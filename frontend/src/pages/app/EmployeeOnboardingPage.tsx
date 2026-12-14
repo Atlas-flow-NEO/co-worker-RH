@@ -10,6 +10,7 @@ import { useNotify } from '@/lib/notify';
 import { tf } from '@/lib/format';
 import { avatarGradient, initialsOf } from '@/lib/visual';
 import './EmployeeOnboardingPage.css';
+import { OnboardingEquipmentButton } from './inventory/AssignFromStock';
 
 type Task = { id: string; label: string; done: boolean };
 type Onboarding = { employee_id: string; phase?: string; buddy_name?: string | null; contract_signed?: boolean; contract_signed_at?: string | null; plan_30?: Task[]; plan_60?: Task[]; plan_90?: Task[] };
@@ -110,7 +111,7 @@ export default function EmployeeOnboardingPage() {
   const curPulses = cur ? [...(pulsesBy.get(cur.e.id) ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)) : [];
   const pulseDay = (p: Pulse) => (cur?.e.hire_date ? Math.max(0, Math.round((new Date(p.created_at).getTime() - new Date(`${cur.e.hire_date.slice(0, 10)}T00:00:00`).getTime()) / DAY)) : 0);
 
-  // Wedy's reading of the file: rules on the real data
+  // Atam's reading of the file: rules on the real data
   const insight = (() => {
     if (!cur) return '';
     const parts: string[] = [];
@@ -227,6 +228,7 @@ export default function EmployeeOnboardingPage() {
                       {sign.isPending ? <Spinner size={15} /> : <PenLine size={15} />}{t('onb_mark_signed')}
                     </button>
                   )}
+                  <OnboardingEquipmentButton employeeId={cur.e.id} employeeName={cur.e.full_name} />
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,.08)', flexWrap: 'wrap' }}>
@@ -309,7 +311,7 @@ export default function EmployeeOnboardingPage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
                 <div style={{ flex: '1.3 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <RV as="div" variant="up" style={{ display: 'flex', gap: 11, alignItems: 'flex-start', padding: 14, borderRadius: 16, background: 'linear-gradient(135deg,rgba(22,182,200,.08),rgba(109,90,214,.08))', border: '1px solid rgba(109,90,214,.18)' }}>
-                    <img src="/wedy-avatar.png" alt="" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: '#e4f2f4' }} />
+                    <img src="/atam-avatar.png" alt="" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: '#e4f2f4' }} />
                     <div><div style={{ fontSize: 12, fontWeight: 700, color: '#5444b8' }}>{t('onb_ai_title')}</div><div style={{ marginTop: 4, fontSize: 13.5, lineHeight: 1.55, color: '#1d3540' }}>{insight}</div></div>
                   </RV>
                   {curPulses.map((p, i) => {

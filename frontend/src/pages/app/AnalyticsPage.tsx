@@ -184,7 +184,7 @@ export default function AnalyticsPage() {
         </RV>
 
         <RV as="div" variant="up" delay={160} style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12, padding: 20, borderRadius: 20, background: 'linear-gradient(160deg,#06141a,#0d2a33)', color: '#e8eff1' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/wedy-avatar.png" alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} /><div style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 16 }}>{t('an_insights')}</div></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/atam-avatar.png" alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} /><div style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 16 }}>{t('an_insights')}</div></div>
           {insights.map((x, i) => {
             const Ic = x.icon;
             return (

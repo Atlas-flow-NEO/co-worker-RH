@@ -378,7 +378,7 @@ def _template_social(ad: dict, lang: str, company: str, url: str) -> dict:
 
 @router.post("/{id}/social")
 def social_posts(id: UUID, body: SocialRequest, supabase: Client = Depends(get_db), _user: dict = Depends(require_hr_or_admin)):
-    """Post text for each network, written by Wedy from the ad (standard texts when the AI is not available)."""
+    """Post text for each network, written by Atam from the ad (standard texts when the AI is not available)."""
     res = annonce_repository.get_annonce(supabase, str(id))
     ad = (res.data if res else None) or {}
     if isinstance(ad, list):

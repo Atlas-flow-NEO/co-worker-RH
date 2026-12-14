@@ -1,4 +1,4 @@
-"""FastAPI dependencies — JWT decoded without signature verification (self-hosted Supabase)"""
+"""FastAPI dependencies — the access token is validated by Supabase Auth, the role is read from rh.user_roles"""
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import base64, json
@@ -24,17 +24,17 @@ def get_current_user(
     supabase: Client = Depends(get_db),
 ) -> dict:
     """
-    Identity comes from Tybot (token validated against the Tybot API).
-    The Wedy role comes from the local user_roles table, looked up via the user's e-mail.
+    Identity comes from Supabase Auth (token validated against the project's Auth API).
+    The Atam role comes from the local user_roles table.
     """
-    from app.services import tybot_auth
+    from app.services import auth_service
 
-    identity = tybot_auth.verify_token(credentials.credentials)
+    identity = auth_service.verify_token(credentials.credentials)
     email = identity["email"]
     full_name = identity.get("full_name") or email
 
     try:
-        user_id = tybot_auth.resolve_wedy_user_id(supabase, email, identity.get("full_name", ""))
+        user_id = auth_service.ensure_profile(supabase, identity)
     except HTTPException:
         raise
     except Exception as e:

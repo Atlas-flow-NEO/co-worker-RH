@@ -4,7 +4,7 @@ from typing import List
 
 class Settings(BaseSettings):
     # App
-    APP_NAME: str = "WEDY RH Platform"
+    APP_NAME: str = "ATAM RH Platform"
     APP_ENV: str = "development"
     SECRET_KEY: str = "change_me"
     ALGORITHM: str = "HS256"
@@ -44,15 +44,19 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: str = ""
     CV_AI_MODEL: str = "claude-sonnet-4-6"
     TYBOTFLOW_API_KEY: str = ""
-    TYBOT_API_URL: str = "https://api.tybotflow.com/api/v1"
+
+    # Public address of the web app: invitation and password-reset e-mails link back to it
+    APP_PUBLIC_URL: str = "http://localhost:5175"
+    # Only these e-mail domains may have an account and sign in (comma-separated; empty = any address)
+    ALLOWED_EMAIL_DOMAINS: str = "atlasneodig.com"
 
     # Email
     MAIL_USERNAME: str = ""
     MAIL_PASSWORD: str = ""
-    MAIL_FROM: str = "noreply@tython.ma"
-    MAIL_FROM_NAME: str = "WEDY RH"
+    MAIL_FROM: str = "contact@atlasneodig.com"
+    MAIL_FROM_NAME: str = "ATAM RH"
     MAIL_PORT: int = 587
-    MAIL_SERVER: str = "smtp.gmail.com"
+    MAIL_SERVER: str = "mail.atlasneodig.com"
     MAIL_STARTTLS: bool = True
     MAIL_SSL_TLS: bool = False
 

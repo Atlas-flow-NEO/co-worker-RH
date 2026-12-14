@@ -6,7 +6,7 @@ import { useAuth, isHRRole } from '@/lib/auth';
 import { useLang } from '@/lib/lang';
 import { prefersReducedMotion } from '@/lib/inView';
 import { useNotify } from '@/lib/notify';
-import { getApiError } from '@/services/api';
+import { forgotPassword, getApiError } from '@/services/api';
 import { useReveal } from '@/components/motion';
 import { BrandPanel } from '@/components/login/BrandPanel';
 import { LoginReveal as R } from '@/components/login/LoginReveal';
@@ -73,6 +73,21 @@ export default function LoginPage() {
   }, [t]);
 
   useEffect(() => () => window.clearTimeout(redirectTimer.current), []);
+
+  const [resetBusy, setResetBusy] = useState(false);
+  const sendReset = async () => {
+    const addr = email.trim();
+    if (!EMAIL_RE.test(addr)) { notify.info(t('login_forgot_need_email') + ' ' + t('login_forgot_hint'), { duration: 6000 }); return; }
+    setResetBusy(true);
+    try {
+      await forgotPassword(addr);
+      notify.success(t('login_forgot_sent'), { duration: 8000 });
+    } catch (e) {
+      notify.error(getApiError(e));
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   const shake = () => {
     const card = cardRef.current;
@@ -169,7 +184,7 @@ export default function LoginPage() {
                   <R variant="up" delay={440} className="lg-field" style={{ marginTop: 18 }}>
                     <div className="lg-field-head">
                       <label htmlFor="lg-pw" className="lg-label">{t('login_password_label')}</label>
-                      <button type="button" className="lg-link" onClick={() => notify.info(t('login_forgot_hint'), { duration: 6000 })}>{t('login_forgot')}</button>
+                      <button type="button" className="lg-link" onClick={sendReset} disabled={resetBusy}>{t('login_forgot')}</button>
                     </div>
                     <span className="lg-ctl">
                       <span className="lg-ico"><KeyRound size={17} /></span>

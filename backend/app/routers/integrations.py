@@ -75,7 +75,7 @@ def ical_feed(token: str, supabase: Client = Depends(get_db)):
     rows = (supabase.table("leave_requests").select("id, type, start_date, end_date, days, employees(full_name)")
             .eq("status", "approved").lte("start_date", end).gte("end_date", start).limit(5000).execute().data or [])
     stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wedy//Leave//FR", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Wedy · Absences", "X-WR-TIMEZONE:Africa/Casablanca"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Atam//Leave//FR", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Atam · Absences", "X-WR-TIMEZONE:Africa/Casablanca"]
     for r in rows:
         try:
             d0 = date.fromisoformat(str(r["start_date"])[:10])

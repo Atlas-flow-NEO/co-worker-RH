@@ -23,7 +23,7 @@ def check_employee():
     else:
         print("NOT FOUND. Creating a dummy employee record for testing...")
         new_emp = {
-            "full_name": "Wedy Employee",
+            "full_name": "Atam Employee",
             "email": email,
             "position": "Développeur",
             "department": "IT",

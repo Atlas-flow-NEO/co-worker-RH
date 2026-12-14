@@ -54,8 +54,8 @@ export function BrandPanel({ mosaicRef }: { mosaicRef: Ref<MosaicHandle> }) {
 
       <R variant="down" style={{ alignSelf: 'flex-start', display: 'flex' }}>
         <Link to="/" className="lg-brand">
-          <img src="/wedy-avatar.png" alt="" />
-          <span>Wedy</span>
+          <img src="/atam-avatar.png" alt="" />
+          <span>Atam</span>
         </Link>
       </R>
 

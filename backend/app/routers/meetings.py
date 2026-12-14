@@ -171,7 +171,7 @@ def delete_meeting(meeting_id: str, supabase: Client = Depends(get_db), current_
     log_action(supabase, current_user["id"], "DELETE", "meeting", meeting_id)
 
 
-# ── Wedy: agenda suggestions and minutes ───────────────────────────────────────
+# ── Atam: agenda suggestions and minutes ───────────────────────────────────────
 
 def _lines(text: str, n: int) -> List[str]:
     out = []
@@ -184,12 +184,12 @@ def _lines(text: str, n: int) -> List[str]:
 
 @router.post("/{meeting_id}/suggest-agenda")
 def suggest_agenda(meeting_id: str, lang: str = Query("fr"), supabase: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
-    """Three more agenda items written by Wedy (not saved: the page adds them)."""
+    """Three more agenda items written by Atam (not saved: the page adds them)."""
     m = _get(supabase, meeting_id)
     people = ", ".join(p.get("name", "") for p in m.get("participants") or [])
     items = " ; ".join(a.get("t", "") for a in m.get("agenda") or []) or "aucun"
     language = {"en": "English", "ar": "Arabic"}.get(lang, "French")
-    system = "You are Wedy, the HR assistant of a Moroccan company. You prepare meeting agendas."
+    system = "You are Atam, the HR assistant of a Moroccan company. You prepare meeting agendas."
     user = (f"Propose exactly 3 new agenda items for the meeting \"{m.get('title')}\" ({m.get('duration_min')} min, participants: {people or 'n/a'}).\n"
             f"Items already planned: {items}.\nPreparation notes: {m.get('prep_notes') or 'none'}.\n"
             f"Answer in {language}, with only 3 lines of at most 8 words each, no numbering, no bullets, no other text.")
@@ -204,14 +204,14 @@ def suggest_agenda(meeting_id: str, lang: str = Query("fr"), supabase: Client = 
 
 @router.post("/{meeting_id}/minutes")
 def draft_minutes(meeting_id: str, lang: str = Query("fr"), supabase: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
-    """Wedy drafts the minutes (summary, decisions, actions) from the agenda and the notes, and saves them."""
+    """Atam drafts the minutes (summary, decisions, actions) from the agenda and the notes, and saves them."""
     m = _get(supabase, meeting_id)
     agenda = "\n".join(f"- {a.get('t')} ({'traité' if a.get('done') else 'non traité'})" for a in m.get("agenda") or [])
     people = ", ".join(p.get("name", "") for p in m.get("participants") or [])
     if not agenda and not (m.get("prep_notes") or "").strip():
         raise HTTPException(status_code=422, detail="nothing_to_summarize")
     language = {"en": "English", "ar": "Arabic"}.get(lang, "French")
-    system = ("You are Wedy, the HR assistant of a Moroccan company. You write meeting minutes from the agenda and the notes only. "
+    system = ("You are Atam, the HR assistant of a Moroccan company. You write meeting minutes from the agenda and the notes only. "
               "Never invent figures, names or decisions that are not in the notes.")
     user = (f"Meeting: {m.get('title')} — participants: {people or 'n/a'}.\nAgenda:\n{agenda or '(none)'}\nNotes:\n{m.get('prep_notes') or '(none)'}\n\n"
             f"Write in {language}. Reply with JSON only: {{\"summary\": \"2-3 sentences\", \"decisions\": [\"...\"], "
@@ -234,7 +234,7 @@ def draft_minutes(meeting_id: str, lang: str = Query("fr"), supabase: Client = D
 
 @router.post("/{meeting_id}/send-report")
 def send_report(meeting_id: str, supabase: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
-    """In-app notification of the minutes to every participant who has a Wedy account."""
+    """In-app notification of the minutes to every participant who has a Atam account."""
     m = _get(supabase, meeting_id)
     ids = [p.get("employee_id") for p in m.get("participants") or [] if p.get("employee_id")]
     emails = {}

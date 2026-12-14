@@ -18,12 +18,14 @@ class HRRequestUpdate(BaseModel):
 
 class HRRequestOut(BaseModel):
     id: UUID
-    profile_id: UUID
+    profile_id: Optional[UUID] = None
+    user_id: Optional[UUID] = None
+    employee_id: Optional[UUID] = None
     type: Optional[str] = None
     status: str
     comment: Optional[str] = None
     created_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True

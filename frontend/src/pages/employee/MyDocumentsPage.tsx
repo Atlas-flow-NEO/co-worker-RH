@@ -82,7 +82,7 @@ export default function MyDocumentsPage() {
         <RV as="div" variant="up" delay={100} style={{ position: 'relative', overflow: 'hidden', flex: '1 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14, padding: 22, borderRadius: 22, background: '#06141a', color: '#e8eff1', isolation: 'isolate' }}>
           <div aria-hidden="true" className="wedy-drift" style={{ position: 'absolute', right: -90, top: -120, width: 340, height: 340, borderRadius: '50%', background: 'radial-gradient(closest-side,rgba(14,111,132,.6),transparent)', zIndex: -1 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src="/wedy-avatar.png" alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} />
+            <img src="/atam-avatar.png" alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} />
             <div><div style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 18 }}>{t('pdoc_ask_title')}</div><div style={{ fontSize: 12.5, color: '#9fb4bb' }}>{t('pdoc_ask_sub')}</div></div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

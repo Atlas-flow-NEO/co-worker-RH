@@ -79,7 +79,7 @@ def remind_review(employee: str, period: str = "") -> dict:
         out = run_handler(perf_router.remind_review, rows[0]["id"], ctx().db, ctx().user)
     except ToolError as err:
         if "no_account" in str(err):
-            raise ToolError(tr(f"Ni {e['full_name']} ni son manager n'ont de compte Wedy : impossible d'envoyer le rappel.", f"Neither {e['full_name']} nor their manager has a Wedy account: the reminder cannot be sent.", f"لا {e['full_name']} ولا مديره لديه حساب Wedy: تعذر إرسال التذكير."))
+            raise ToolError(tr(f"Ni {e['full_name']} ni son manager n'ont de compte Atam : impossible d'envoyer le rappel.", f"Neither {e['full_name']} nor their manager has a Atam account: the reminder cannot be sent.", f"لا {e['full_name']} ولا مديره لديه حساب Atam: تعذر إرسال التذكير."))
         raise
     return {"reminded": e["full_name"], "notified": [k for k in ("employee", "manager") if isinstance(out, dict) and out.get(k)]}
 

@@ -92,7 +92,7 @@ export default function GeneratePage() {
   const [extraVars, setExtraVars] = useState<Record<string, string>>({});
   const [pickedLang, setLanguage] = useState<string | null>(null);
   const [useAI, setUseAI] = useState(true);
-  // Default: the document language chosen in Settings (other languages than French go through Wedy AI).
+  // Default: the document language chosen in Settings (other languages than French go through Atam AI).
   const language = !useAI ? 'fr' : pickedLang ?? settingsData?.docs?.lang ?? 'fr';
   const [result, setResult] = useState<{ id: string; content: string; document_type: string; byAi: boolean; lang: string } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -343,7 +343,7 @@ export default function GeneratePage() {
               <span style={{ position: 'relative', width: 76, height: 76 }}>
                 <span className="wedy-ping" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '2px solid rgba(22,182,200,.6)' }} />
                 <span className="wedy-spin" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'conic-gradient(from 0deg,rgba(109,90,214,0),rgba(109,90,214,.7),rgba(22,182,200,.9),rgba(22,182,200,0))' }} />
-                <img src="/wedy-avatar.png" alt="" style={{ position: 'absolute', inset: 5, width: 66, height: 66, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4', border: '3px solid #ffffff' }} />
+                <img src="/atam-avatar.png" alt="" style={{ position: 'absolute', inset: 5, width: 66, height: 66, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4', border: '3px solid #ffffff' }} />
               </span>
               <div style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 18 }}>{t('gen_busy')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 7, width: 260 }}>
@@ -422,7 +422,7 @@ export default function GeneratePage() {
                   <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 22 }}>
                     <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, minWidth: 220 }}>
                       <span style={{ fontFamily: "'Geist',system-ui,sans-serif", fontSize: 12.5, fontWeight: 600, color: '#33474f' }}>{t('gen_signature_dept')}</span>
-                      {co.assets.signature ? <img src={co.assets.signature} alt="" style={{ maxWidth: 180, maxHeight: 70, objectFit: 'contain' }} /> : <span style={{ fontFamily: "'Brush Script MT','Segoe Script',cursive", fontSize: 26, color: '#0b3f52', transform: 'rotate(-4deg)' }}>{initialsOf(person.manager || 'Wedy RH').slice(0, 1)}. {(person.manager || 'Wedy RH').split(' ').slice(-1)[0]}</span>}
+                      {co.assets.signature ? <img src={co.assets.signature} alt="" style={{ maxWidth: 180, maxHeight: 70, objectFit: 'contain' }} /> : <span style={{ fontFamily: "'Brush Script MT','Segoe Script',cursive", fontSize: 26, color: '#0b3f52', transform: 'rotate(-4deg)' }}>{initialsOf(person.manager || 'Atam RH').slice(0, 1)}. {(person.manager || 'Atam RH').split(' ').slice(-1)[0]}</span>}
                       {co.assets.stamp
                         ? <img src={co.assets.stamp} alt="" style={{ position: 'absolute', right: -6, top: 0, width: 96, height: 96, objectFit: 'contain', opacity: .85, transform: 'rotate(-10deg)' }} />
                         : <span style={{ position: 'absolute', right: -6, top: 6, width: 88, height: 88, borderRadius: '50%', border: '2.5px solid rgba(14,111,132,.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'rgba(14,111,132,.75)', fontFamily: "'Geist Mono',monospace", fontSize: 8.5, fontWeight: 700, letterSpacing: '.08em', lineHeight: 1.35, transform: 'rotate(-14deg)', direction: 'ltr', textAlign: 'center', textTransform: 'uppercase', padding: 8, overflow: 'hidden' }}><span>{co.company.name}</span>{co.company.city && <span style={{ fontSize: 7 }}>{co.company.city}</span>}</span>}
@@ -430,7 +430,7 @@ export default function GeneratePage() {
                   </div>
                   <div style={{ flex: 1 }} />
                   <div style={{ marginTop: 34, paddingTop: 12, borderTop: '1px solid #eef2f4', display: 'flex', justifyContent: 'space-between', gap: 10, fontFamily: "'Geist Mono',monospace", fontSize: 9.5, color: '#8a9ba3', direction: 'ltr' }}>
-                    <span>{`Wedy · ${verifCode}`}</span>{co.company.email && <span>{co.company.email}</span>}
+                    <span>{`Atam · ${verifCode}`}</span>{co.company.email && <span>{co.company.email}</span>}
                   </div>
                 </div>
               )}

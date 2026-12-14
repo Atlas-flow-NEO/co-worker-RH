@@ -191,7 +191,7 @@ export function MeetingsView({ v }: { v: MeetingsVals }) {
               <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {!v.cur!.hasSummary && v.minutesTool}
                 {v.cur!.hasSummary && <RV as='div' variant='up' style={{ display: 'flex', gap: '11px', alignItems: 'flex-start', padding: '14px', borderRadius: '14px', background: 'linear-gradient(135deg,rgba(22,182,200,.08),rgba(109,90,214,.08))', border: '1px solid rgba(109,90,214,.18)' }}>
-                  <img src="/wedy-avatar.png" alt={''} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
+                  <img src="/atam-avatar.png" alt={''} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
                   <div>
                     <div style={{ fontSize: '12px', fontWeight: '700', color: '#5444b8' }}>{t('mtg_compte_rendu_redige_par_wedy')}</div>
                     <div style={{ marginTop: '4px', fontSize: '14px', lineHeight: '1.6', color: '#1d3540' }}>{v.cur!.summary}</div>

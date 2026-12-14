@@ -1,4 +1,4 @@
-/* hover rules of Wedy Payroll */
+/* hover rules of Atam Payroll */
 .pay-h1:hover { border-color: #9fb4bb !important; }
 .pay-h2:hover { background: #f8fbfb !important; }
 .pay-check { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid #d6dfe3; background: #ffffff; color: #0a1c24; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }

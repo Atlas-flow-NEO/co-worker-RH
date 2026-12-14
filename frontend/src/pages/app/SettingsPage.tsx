@@ -187,7 +187,7 @@ export default function SettingsPage() {
       { label: t('set_u_docs_month'), value: String(docsMonth), pct: null },
       { label: t('set_u_templates'), value: String(activeTpl), pct: null },
     ],
-    contact: () => { window.location.href = 'mailto:support@wedy.ma?subject=Wedy%20-%20' + encodeURIComponent(c.name || ''); },
+    contact: () => { window.location.href = 'mailto:support@wedy.ma?subject=Atam%20-%20' + encodeURIComponent(c.name || ''); },
     invoicesNode: (
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 20px', borderTop: '1px solid #eef2f4', flexWrap: 'wrap' }}>
         <span style={{ width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#e4f2f4', color: '#0e6f84', flexShrink: 0 }}><Mail size={16} /></span>

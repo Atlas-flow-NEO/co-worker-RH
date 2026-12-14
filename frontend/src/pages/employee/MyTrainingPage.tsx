@@ -83,7 +83,7 @@ export default function MyTrainingPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
         <RV as="div" variant="up" delay={80} style={{ flex: '1.3 1 420px', minWidth: 0, padding: 20, borderRadius: 20, background: '#06141a', color: '#e8eff1' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src="/wedy-avatar.png" alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} />
+            <img src="/atam-avatar.png" alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} />
             <div><div style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 16 }}>{t('ptrn_recos')}</div><div style={{ fontSize: 12.5, color: '#9fb4bb' }}>{t('ptrn_recos_sub')}</div></div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>

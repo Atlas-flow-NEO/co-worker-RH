@@ -21,28 +21,28 @@ const CATS = [
 const CAT_LABELS: Record<string, string> = Object.fromEntries(CATS.map(c => [c.key, c.label]));
 
 const FAQ = [
-  { cat: 'start',  q: "Comment importer mes employés existants ?",              a: "Depuis Employés › Importer, déposez un fichier Excel ou CSV : Wedy détecte automatiquement les colonnes (nom, CIN, poste, date d'embauche…). Vous pouvez aussi importer un CV : l'IA pré-remplit le dossier pour vous." },
-  { cat: 'start',  q: "Mes employés peuvent-ils accéder à Wedy ?",             a: "Oui, via le portail employé : chacun consulte ses soldes, demande des congés ou des documents et suit ses formations, depuis un ordinateur ou un téléphone." },
-  { cat: 'docs',   q: "Puis-je générer un document en arabe ?",                a: "Oui. Choisissez la langue à l'étape 3 du générateur. Les modèles disponibles en arabe s'affichent de droite à gauche ; avec la rédaction IA, Wedy traduit aussi les autres modèles." },
+  { cat: 'start',  q: "Comment importer mes employés existants ?",              a: "Depuis Employés › Importer, déposez un fichier Excel ou CSV : Atam détecte automatiquement les colonnes (nom, CIN, poste, date d'embauche…). Vous pouvez aussi importer un CV : l'IA pré-remplit le dossier pour vous." },
+  { cat: 'start',  q: "Mes employés peuvent-ils accéder à Atam ?",             a: "Oui, via le portail employé : chacun consulte ses soldes, demande des congés ou des documents et suit ses formations, depuis un ordinateur ou un téléphone." },
+  { cat: 'docs',   q: "Puis-je générer un document en arabe ?",                a: "Oui. Choisissez la langue à l'étape 3 du générateur. Les modèles disponibles en arabe s'affichent de droite à gauche ; avec la rédaction IA, Atam traduit aussi les autres modèles." },
   { cat: 'docs',   q: "Comment ajouter ma signature et le cachet de l'entreprise ?", a: "Dans Paramètres › Documents, téléversez une image de votre signature et de votre cachet. Ils sont apposés automatiquement sur chaque document généré." },
-  { cat: 'leave',  q: "Comment Wedy calcule-t-il le solde de congés ?",        a: "Par défaut, 1,5 jour ouvrable par mois de service, plus 1,5 jour par période de 5 ans d'ancienneté, conformément au Code du travail. Vous pouvez ajuster ces règles dans Paramètres › Congés et temps." },
-  { cat: 'leave',  q: "Les jours fériés religieux sont-ils pris en compte ?",  a: "Oui. Les fêtes religieuses suivent le calendrier lunaire : Wedy ajuste leurs dates chaque année, et vous pouvez les corriger manuellement si besoin." },
-  { cat: 'pay',    q: "Wedy calcule-t-il la CNSS et l'IR ?",                   a: "Oui : chaque bulletin calcule la CNSS, l'AMO, l'IR et le net à payer à partir du salaire de base, des primes et des retenues. Wedy signale les anomalies (bulletin manquant, prime sans motif, variation de plus de 20 %) et exporte le journal de paie en CSV pour votre logiciel de paie ou votre déclaration." },
+  { cat: 'leave',  q: "Comment Atam calcule-t-il le solde de congés ?",        a: "Par défaut, 1,5 jour ouvrable par mois de service, plus 1,5 jour par période de 5 ans d'ancienneté, conformément au Code du travail. Vous pouvez ajuster ces règles dans Paramètres › Congés et temps." },
+  { cat: 'leave',  q: "Les jours fériés religieux sont-ils pris en compte ?",  a: "Oui. Les fêtes religieuses suivent le calendrier lunaire : Atam ajuste leurs dates chaque année, et vous pouvez les corriger manuellement si besoin." },
+  { cat: 'pay',    q: "Atam calcule-t-il la CNSS et l'IR ?",                   a: "Oui : chaque bulletin calcule la CNSS, l'AMO, l'IR et le net à payer à partir du salaire de base, des primes et des retenues. Atam signale les anomalies (bulletin manquant, prime sans motif, variation de plus de 20 %) et exporte le journal de paie en CSV pour votre logiciel de paie ou votre déclaration." },
   { cat: 'pay',    q: "Que vérifie le contrôle IA des bulletins ?",            a: "Les écarts inhabituels : heures supplémentaires élevées, primes sans justificatif, fins de contrat à intégrer, variations de salaire. Chaque alerte doit être vérifiée avant la validation de la paie." },
   { cat: 'sec',    q: "Comment mes données sont-elles protégées ?",            a: "Vos données sont chiffrées au repos (AES-256) et en transit (TLS 1.3), sauvegardées chaque jour et traitées conformément à la loi 09-08. Chaque action est tracée dans le journal d'audit." },
   { cat: 'int',    q: "Comment connecter Slack ou Teams ?",                    a: "Dans Intégrations, activez l'outil souhaité et autorisez l'accès. Les demandes de congé et les alertes arrivent alors dans vos canaux, avec des boutons d'approbation." },
-  { cat: 'people', q: "Comment compléter un dossier incomplet ?",              a: "Ouvrez le dossier, onglet Fichiers, puis « Compléter avec l'IA ». Wedy lit les pièces (CV, diplômes, contrat) et propose les champs manquants ; rien n'est modifié sans votre validation." },
+  { cat: 'people', q: "Comment compléter un dossier incomplet ?",              a: "Ouvrez le dossier, onglet Fichiers, puis « Compléter avec l'IA ». Atam lit les pièces (CV, diplômes, contrat) et propose les champs manquants ; rien n'est modifié sans votre validation." },
 ];
 
 const SUGG = ['Solde de congés', 'Modèle en arabe', 'Export de la paie', 'Importer des employés'];
 
 // What actually shipped recently (keep in sync with the release notes).
 const NEWS = [
-  { tag: 'IA',       tint: '#ece9fb', color: '#5444b8', t: "Copilot multi-agents : Wedy exécute vos tâches RH (employés, congés, recrutement, documents, paie…) après votre validation", d: 'Novembre 2026' },
-  { tag: 'Nouveau',  tint: '#e1f5ec', color: '#0f6f49', t: 'Bouton « Demander à Wedy » sur chaque page, avec des suggestions adaptées',   d: 'Novembre 2026' },
-  { tag: 'Nouveau',  tint: '#e1f5ec', color: '#0f6f49', t: 'Entretiens : salle d\'entretien avec visio Wedy gratuite, grille et CV',        d: 'Novembre 2026' },
+  { tag: 'IA',       tint: '#ece9fb', color: '#5444b8', t: "Copilot multi-agents : Atam exécute vos tâches RH (employés, congés, recrutement, documents, paie…) après votre validation", d: 'Novembre 2026' },
+  { tag: 'Nouveau',  tint: '#e1f5ec', color: '#0f6f49', t: 'Bouton « Demander à Atam » sur chaque page, avec des suggestions adaptées',   d: 'Novembre 2026' },
+  { tag: 'Nouveau',  tint: '#e1f5ec', color: '#0f6f49', t: 'Entretiens : salle d\'entretien avec visio Atam gratuite, grille et CV',        d: 'Novembre 2026' },
   { tag: 'Nouveau',  tint: '#e1f5ec', color: '#0f6f49', t: 'Annonces : visuel du poste et publication Facebook, Instagram, LinkedIn, Indeed', d: 'Novembre 2026' },
-  { tag: 'IA',       tint: '#ece9fb', color: '#5444b8', t: "Réunions : ordre du jour et compte rendu rédigés par Wedy", d: 'Novembre 2026' },
+  { tag: 'IA',       tint: '#ece9fb', color: '#5444b8', t: "Réunions : ordre du jour et compte rendu rédigés par Atam", d: 'Novembre 2026' },
   { tag: 'Nouveau',  tint: '#e1f5ec', color: '#0f6f49', t: 'Flux iCal des congés et webhooks Slack / Teams',          d: 'Novembre 2026' },
   { tag: 'Amélioré', tint: '#e4f2f4', color: '#0b5f72', t: 'Paramètres : règles de congés et jours fériés lunaires',   d: 'Novembre 2026' },
 ];
@@ -82,7 +82,7 @@ export default function HelpPage() {
             <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px)', backgroundSize: '40px 40px', WebkitMaskImage: 'radial-gradient(ellipse 60% 70% at 50% 40%,#000 30%,transparent 80%)', maskImage: 'radial-gradient(ellipse 60% 70% at 50% 40%,#000 30%,transparent 80%)' }} />
           </div>
           <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)', boxShadow: '0 0 40px -6px rgba(39,192,212,.7)', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26 }}>
-            <img src="/wedy-avatar.png" alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+            <img src="/atam-avatar.png" alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
           </div>
           <h1 style={{ margin: '16px 0 0', color: '#f1f8f9', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(28px,3.4vw,42px)', letterSpacing: '-.045em', lineHeight: 1.05 }}>
             Comment pouvons-nous vous aider ?
@@ -191,14 +191,14 @@ export default function HelpPage() {
 
           {/* Sidebar */}
           <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {/* Ask Wedy */}
+            {/* Ask Atam */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 18, borderRadius: 20, background: 'linear-gradient(140deg,#5444b8,#6d5ad6 55%,#0e7f96)', color: '#fff', cursor: 'pointer' }}
               onClick={() => navigate('/app/copilot')}>
               <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(255,255,255,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
-                <img src="/wedy-avatar.png" alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                <img src="/atam-avatar.png" alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>Demandez à Wedy</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>Demandez à Atam</div>
                 <div style={{ fontSize: 12.5, opacity: .9, marginTop: 2 }}>Réponse immédiate, en français, arabe ou anglais.</div>
               </div>
               <ArrowUpRight size={18} />

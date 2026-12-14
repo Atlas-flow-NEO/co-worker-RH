@@ -1,4 +1,4 @@
-// /visio/:room — Wedy Visio full screen. With `?k=` it is a guest's invite link (no account); otherwise the signed-in
+// /visio/:room — Atam Visio full screen. With `?k=` it is a guest's invite link (no account); otherwise the signed-in
 // staff member joins (HR, or an employee taking part in the meeting).
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';

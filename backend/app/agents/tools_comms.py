@@ -12,7 +12,7 @@ KINDS = {"meet": ("réunion", "meeting", "اجتماع"), "onb": ("onboarding", 
 
 @hr_tool(A, ("Réunions", "Meetings", "الاجتماعات"))
 def list_meetings(scope: str = "upcoming", limit: int = 20) -> dict:
-    """Meetings planned in Wedy with participants and agenda.
+    """Meetings planned in Atam with participants and agenda.
 
     Args:
       scope: upcoming, past or all.
@@ -31,12 +31,12 @@ def _meeting_preview(a: dict) -> dict:
     names = [x.strip() for x in (a.get("participants") or "").split(",") if x.strip()]
     return {"summary": tr(f"Planifier la réunion « {a['title']} »", f"Schedule the meeting “{a['title']}”", f"برمجة الاجتماع «{a['title']}»"),
             "details": [[tr("Date", "Date", "التاريخ"), f"{d.isoformat()} {s}"], [tr("Durée", "Duration", "المدة"), f"{a.get('duration_min') or 60} min"], [tr("Participants", "Participants", "المشاركون"), ", ".join(names) or "—"],
-                        [tr("Ordre du jour", "Agenda", "جدول الأعمال"), a.get("agenda") or "—"], [tr("Visio", "Video", "الفيديو"), tr("salle Visio Wedy gratuite", "free Wedy video room", "قاعة فيديو Wedy مجانية")]]}
+                        [tr("Ordre du jour", "Agenda", "جدول الأعمال"), a.get("agenda") or "—"], [tr("Visio", "Video", "الفيديو"), tr("salle Visio Atam gratuite", "free Atam video room", "قاعة فيديو Atam مجانية")]]}
 
 
 @hr_tool(A, ("Planifier une réunion", "Schedule a meeting", "برمجة اجتماع"), write=True, preview=_meeting_preview)
 def create_meeting(title: str, date: str, start_time: str, duration_min: int = 60, participants: str = "", agenda: str = "", place: str = "", kind: str = "meet") -> dict:
-    """Schedule a meeting in Réunions (it has its own free Wedy video room). Participants who are employees can join it.
+    """Schedule a meeting in Réunions (it has its own free Atam video room). Participants who are employees can join it.
 
     Args:
       title: Meeting title.
@@ -86,7 +86,7 @@ def _notify_preview(a: dict) -> dict:
 
 @hr_tool(A, ("Notifier un employé", "Notify an employee", "إشعار موظف"), write=True, preview=_notify_preview)
 def notify_employee(employee: str, title: str, message: str) -> dict:
-    """Send an in-app notification to an employee who has a Wedy account.
+    """Send an in-app notification to an employee who has a Atam account.
 
     Args:
       employee: Name or id.
@@ -96,6 +96,6 @@ def notify_employee(employee: str, title: str, message: str) -> dict:
     p = one_person(employee, PEOPLE)
     uid = _user_id_for(p)
     if not uid:
-        raise ToolError(tr(f"{p['full_name']} n'a pas encore de compte Wedy : aucune notification possible.", f"{p['full_name']} has no Wedy account yet: cannot notify.", f"{p['full_name']} ليس لديه حساب Wedy بعد."))
+        raise ToolError(tr(f"{p['full_name']} n'a pas encore de compte Atam : aucune notification possible.", f"{p['full_name']} has no Atam account yet: cannot notify.", f"{p['full_name']} ليس لديه حساب Atam بعد."))
     create_notification(ctx().db, user_id=uid, title=title.strip(), message=message.strip(), notif_type="info")
     return {"sent": True, "to": p["full_name"]}

@@ -121,7 +121,7 @@ export default function SecurityPage() {
         {!sec.ips.some(r => r.ip === myIp) && <button type="button" onClick={() => save.mutate({ ips: [...sec.ips, { ip: myIp, label: t('sec_this_network') }] })} style={{ ...link, color: '#0e6f84' }}>{t('sec_add_mine')}</button>}
       </div>
     ) : null,
-    ssoChip: 'Tybot', ssoAction: null,
+    ssoChip: 'E-mail', ssoAction: null,
     privCount: <span style={{ fontFamily: "'Geist Mono',monospace", fontSize: 12, color: '#5f7079' }}>{tf(t('sec_priv_count'), { n: priv.length })}</span>,
     privNote: usersQ.isLoading ? <div style={{ padding: '18px 20px', borderTop: '1px solid #eef2f4', fontSize: 13, color: '#5f7079' }}>{t('loading')}</div> : null,
     sessions: priv.map(u => {

@@ -34,7 +34,7 @@ export default function AnnoncesPage() {
   const [lang, setLang] = useState<'fr' | 'ar' | 'en'>('fr');
   const [draft, setDraft] = useState('');
   const [kit, setKit] = useState<{ ad: JobAd; fresh: boolean } | null>(null);
-  // spelling fixed by Wedy before the ad was written: what changed, and what was typed (to undo)
+  // spelling fixed by Atam before the ad was written: what changed, and what was typed (to undo)
   const [fixes, setFixes] = useState<{ original: { title: string; city: string; notes: string }; changes: PolishResult['changes'] } | null>(null);
   const [polishing, setPolishing] = useState(false);
   const settingsQ = useAppSettings();
@@ -146,7 +146,7 @@ export default function AnnoncesPage() {
         <RV as="div" variant="left" delay={120} style={{ flex: '1.15 1 440px', minWidth: 0, position: 'sticky', top: 90, borderRadius: 22, background: '#ffffff', border: '1px solid #e2e8eb', overflow: 'hidden' }}>
           <div style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 12, padding: '20px 22px', background: '#06141a', color: '#e8eff1', isolation: 'isolate' }}>
             <div aria-hidden="true" className="wedy-drift" style={{ position: 'absolute', right: -60, top: -110, width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(closest-side,rgba(109,90,214,.55),transparent)', zIndex: -1 }} />
-            <img src="/wedy-avatar.png" alt="" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} />
+            <img src="/atam-avatar.png" alt="" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} />
             <div>
               <div style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 18 }}>{t('ads_studio')}</div>
               <div style={{ fontSize: 12.5, color: '#9fb4bb' }}>{t('ads_studio_sub')}</div>

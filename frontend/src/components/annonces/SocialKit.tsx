@@ -1,5 +1,5 @@
 // « Diffuser l'annonce »: the recruitment visual of a job post (square, LinkedIn, story — 3 styles), the post text for
-// each network written by Wedy, and the ways to publish: LinkedIn and Facebook share dialogs (their link preview shows
+// each network written by Atam, and the ways to publish: LinkedIn and Facebook share dialogs (their link preview shows
 // the visual), Instagram (download + caption, or the phone's share sheet), Indeed (job description to paste), WhatsApp.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';

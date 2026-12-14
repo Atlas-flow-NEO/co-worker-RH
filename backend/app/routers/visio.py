@@ -1,4 +1,4 @@
-"""Wedy Visio — video meetings inside the platform, free (WebRTC, no third-party service).
+"""Atam Visio — video meetings inside the platform, free (WebRTC, no third-party service).
 
 The media goes straight between the browsers (peer to peer, up to MAX_PEERS people). This router only relays the
 WebRTC handshake (« signaling ») over a WebSocket, keeps who is in which room, and relays the chat.
@@ -248,7 +248,7 @@ async def visio_ws(websocket: WebSocket, room: str, token: Optional[str] = None,
             user = await asyncio.to_thread(get_current_user, HTTPAuthorizationCredentials(scheme="Bearer", credentials=token), supabase)
             if not await asyncio.to_thread(_staff_may_join, supabase, user, room, info):
                 raise HTTPException(status_code=403, detail="not_invited")
-            who, role = (user.get("full_name") or user.get("email") or "Wedy")[:80], "host"
+            who, role = (user.get("full_name") or user.get("email") or "Atam")[:80], "host"
         else:
             raise HTTPException(status_code=401, detail="auth_required")
     except HTTPException as e:

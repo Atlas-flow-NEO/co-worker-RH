@@ -1,4 +1,4 @@
-/* hover / focus rules of Wedy Org Chart */
+/* hover / focus rules of Atam Org Chart */
 .org-f1:focus { border-color: #16b6c8 !important; box-shadow: 0 0 0 4px rgba(22,182,200,.14) !important; }
 .org-zbtn { width: 34px; height: 34px; border: none; border-radius: 9px; background: transparent; color: #33474f; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
 .org-zbtn:hover { background: #f3f6f7; }

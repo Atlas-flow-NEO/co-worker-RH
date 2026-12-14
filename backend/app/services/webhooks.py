@@ -21,12 +21,12 @@ _TEXT = {
     "employee.created": "👋 Nouveau collaborateur · {employee}{position}",
     "document.generated": "📄 Document généré · {document} · {employee}",
     "candidate.hired": "🎉 Candidat recruté · {employee}{position}",
-    "test": "🔔 Test Wedy · la connexion fonctionne.",
+    "test": "🔔 Test Atam · la connexion fonctionne.",
 }
 
 
 def _text(event: str, data: dict) -> str:
-    fmt = _TEXT.get(event, "Wedy · " + event)
+    fmt = _TEXT.get(event, "Atam · " + event)
     pos = data.get("position")
     return fmt.format(employee=data.get("employee") or "", start=data.get("start") or "", end=data.get("end") or "",
                       document=data.get("document") or "", position=f" · {pos}" if pos else "")

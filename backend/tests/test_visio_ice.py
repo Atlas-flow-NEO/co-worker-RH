@@ -1,4 +1,4 @@
-"""ICE / TURN configuration of Wedy Visio:  python backend/tests/test_visio_ice.py"""
+"""ICE / TURN configuration of Atam Visio:  python backend/tests/test_visio_ice.py"""
 import base64
 import hashlib
 import hmac

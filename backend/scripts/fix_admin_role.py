@@ -40,7 +40,7 @@ if not user_id:
             "email":         TARGET_EMAIL,
             "password":      "AdminRH2024!",
             "email_confirm": True,
-            "user_metadata": {"full_name": "Wedy Admin"},
+            "user_metadata": {"full_name": "Atam Admin"},
         })
         user_id = res.user.id
         print(f"[CREATED] {TARGET_EMAIL} -> {user_id}")
@@ -64,7 +64,7 @@ except Exception as e:
 # Upsert profile
 try:
     sb.table("profiles").upsert(
-        {"user_id": user_id, "full_name": "Wedy Admin", "email": TARGET_EMAIL},
+        {"user_id": user_id, "full_name": "Atam Admin", "email": TARGET_EMAIL},
         on_conflict="user_id"
     ).execute()
     print(f"[OK] profiles updated for {TARGET_EMAIL}")

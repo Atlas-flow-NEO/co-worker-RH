@@ -1,0 +1,30 @@
+# Atam on the Atlas NéoDig VPS (behind the host's nginx, HTTPS by certbot). Database and auth: Supabase.
+#   cd /opt/atam && docker compose -f deploy/atlas/docker-compose.yml up -d --build
+# Only the host can reach the containers (127.0.0.1); nginx serves https://atam.atlasneodig.com → 127.0.0.1:8111.
+name: atam
+
+services:
+  backend:
+    build: ../../backend
+    restart: unless-stopped
+    env_file: ../../backend/.env
+    environment:
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      - "127.0.0.1:8110:8000"
+
+  frontend:
+    build:
+      context: ../../frontend
+      args:
+        VITE_API_URL: /api
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8111:80"
+
+volumes:
+  uploads:

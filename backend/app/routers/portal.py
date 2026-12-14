@@ -1,5 +1,8 @@
 """Employee self-service portal — /api/portal"""
 from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
 from supabase import Client
 
@@ -243,3 +246,71 @@ def get_my_okrs(
         return res.data or []
     except Exception:
         return []
+
+
+# ── My equipment (inventaire) ─────────────────────────────────────────────────
+
+class EquipmentReport(BaseModel):
+    kind: Literal["broken", "lost", "other"] = "broken"
+    message: str = Field(..., min_length=3, max_length=1000)
+
+
+EQUIPMENT_KINDS = {"broken": "Panne / casse", "lost": "Perte ou vol", "other": "Autre problème"}
+ASSET_PUBLIC = "id, name, category, brand, model, serial_number, asset_tag, condition, status, assigned_at, photo_url"
+
+
+@router.get("/me/assets")
+def get_my_assets(
+    supabase: Client = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    emp = _get_my_employee(supabase, current_user)
+    rows = (supabase.table("assets").select(ASSET_PUBLIC).eq("employee_id", emp["id"])
+            .order("assigned_at", desc=True).execute().data or [])
+    reports = []
+    try:
+        reports = (supabase.table("hr_requests").select("id, status, comment, created_at")
+                   .eq("employee_id", emp["id"]).eq("type", "equipment")
+                   .order("created_at", desc=True).limit(20).execute().data or [])
+    except Exception as e:
+        print(f"[portal] equipment reports not loaded: {e}")
+    return {"data": rows, "reports": reports}
+
+
+@router.post("/me/assets/{asset_id}/report", status_code=201)
+def report_my_asset(
+    asset_id: str,
+    body: EquipmentReport,
+    supabase: Client = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    emp = _get_my_employee(supabase, current_user)
+    rows = (supabase.table("assets").select("id, name, asset_tag, employee_id").eq("id", asset_id)
+            .limit(1).execute().data or [])
+    if not rows or rows[0].get("employee_id") != emp["id"]:
+        raise HTTPException(status_code=404, detail="Ce matériel ne vous est pas attribué.")
+    asset = rows[0]
+    label = f"{asset.get('asset_tag') or ''} {asset['name']}".strip()
+    text = f"{EQUIPMENT_KINDS[body.kind]} — {label} : {body.message.strip()}"
+    try:
+        req = supabase.table("hr_requests").insert({
+            "employee_id": emp["id"], "user_id": current_user["id"], "type": "equipment", "request_type": "equipment",
+            "status": "pending", "comment": text[:1500],
+        }).execute().data[0]
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Signalement non enregistré : {e}")
+    try:
+        supabase.table("asset_events").insert({
+            "asset_id": asset_id, "kind": "issue", "employee_id": emp["id"], "note": text[:1000],
+            "actor_id": current_user["id"], "actor_name": emp.get("full_name"),
+        }).execute()
+    except Exception as e:
+        print(f"[portal] asset issue event not saved: {e}")
+    notify_hr(
+        supabase,
+        title=f"Matériel — {emp['full_name']}",
+        body=text[:300],
+        notif_type="employee_request",
+        link=f"/app/inventory?asset={asset_id}",
+    )
+    return req

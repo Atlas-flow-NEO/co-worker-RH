@@ -321,7 +321,7 @@ export default function RequestsPage() {
               {/* AI insight: a real balance-vs-request check for leave; hidden when there is nothing computed to say */}
               {curAiText && (
                 <div className="wy-ai">
-                  <img src="/wedy-avatar.png" alt="" className="wy-ai-avatar" />
+                  <img src="/atam-avatar.png" alt="" className="wy-ai-avatar" />
                   <div>
                     <div className="wy-ai-label">{t('req_ai_label')}</div>
                     <div className="wy-ai-text">{curAiText}</div>

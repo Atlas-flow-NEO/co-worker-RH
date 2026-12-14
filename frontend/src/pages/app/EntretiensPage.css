@@ -1,4 +1,4 @@
-/* Entretiens — list of the interviews (Wedy visual language: Meetings / Candidates references) */
+/* Entretiens — list of the interviews (Atam visual language: Meetings / Candidates references) */
 .itv-page { padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 20px; max-width: 1440px; width: 100%; }
 .itv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .itv-h1 { margin: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 700; font-size: clamp(30px, 3vw, 40px); letter-spacing: -.045em; line-height: 1.05; color: #0a1c24; }

@@ -1,5 +1,5 @@
-// Wedy Visio engine: camera / microphone / screen, and one WebRTC connection per other participant (mesh, ≤ 6 people).
-// The Wedy API only relays the handshake over a WebSocket (/api/visio/ws/:room); audio and video go peer to peer.
+// Atam Visio engine: camera / microphone / screen, and one WebRTC connection per other participant (mesh, ≤ 6 people).
+// The Atam API only relays the handshake over a WebSocket (/api/visio/ws/:room); audio and video go peer to peer.
 //
 // Negotiation is done once per pair: the newcomer sends the offer to everyone already in the room, with one audio and
 // one video transceiver; the others answer. Afterwards nothing is renegotiated: muting toggles the track, the camera and

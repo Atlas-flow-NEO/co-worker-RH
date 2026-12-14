@@ -298,7 +298,7 @@ export default function TrainingPage() {
           </RV>
           <RV as="div" variant="up" delay={100} style={{ flex: '1 1 300px', minWidth: 0, padding: 20, borderRadius: 20, background: '#ffffff', border: '1px solid #e2e8eb' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <img src="/wedy-avatar.png" alt="" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
+              <img src="/atam-avatar.png" alt="" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
               <span style={{ fontFamily: "'Bricolage Grotesque',system-ui,sans-serif", fontWeight: 700, fontSize: 16 }}>{t('trn_gaps')}</span>
             </div>
             {!gaps.length && <div style={{ marginTop: 14, fontSize: 13.5, color: '#52646d' }}>{t('trn_no_gaps')}</div>}

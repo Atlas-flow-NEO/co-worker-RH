@@ -40,7 +40,7 @@ export function DashboardView({ v }: { v: DashboardVals }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <div style={{ position: 'relative', width: '64px', height: '64px', flexShrink: '0' }}>
               <span style={{ position: 'absolute', inset: '0', borderRadius: '50%', border: '1.5px solid rgba(95,227,240,.55)' }} className="wedy-ping" />
-              <img src="/wedy-avatar.png" alt={t('dash_wedy')} style={{ position: 'relative', display: 'block', width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} />
+              <img src="/atam-avatar.png" alt={t('dash_wedy')} style={{ position: 'relative', display: 'block', width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.5)' }} />
             </div>
             <div>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontFamily: '\'Geist Mono\',monospace', fontSize: '11px', letterSpacing: '.12em', color: '#5fe3f0' }}>
@@ -493,7 +493,7 @@ export function DashboardView({ v }: { v: DashboardVals }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <span style={{ position: 'relative', width: '48px', height: '48px', flexShrink: '0' }}>
                   <span style={{ position: 'absolute', inset: '0', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,.6)' }} className="wedy-ping" />
-                  <img src="/wedy-avatar.png" alt={''} style={{ position: 'relative', display: 'block', width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', background: 'rgba(255,255,255,.2)', border: '2px solid rgba(255,255,255,.6)' }} />
+                  <img src="/atam-avatar.png" alt={''} style={{ position: 'relative', display: 'block', width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', background: 'rgba(255,255,255,.2)', border: '2px solid rgba(255,255,255,.6)' }} />
                 </span>
                 <div style={{ fontFamily: '\'Geist Mono\',monospace', fontSize: '11px', letterSpacing: '.12em', color: 'rgba(255,255,255,.85)' }}>{t('dash_copilote_ia')}</div>
               </div>
@@ -524,7 +524,7 @@ export function DashboardView({ v }: { v: DashboardVals }) {
                       <span style={{ position: 'absolute', inset: '0', borderRadius: '12px', background: 'linear-gradient(135deg,rgba(22,182,200,.1),rgba(109,90,214,.1))', boxShadow: 'inset 0 0 0 1px rgba(109,90,214,.3)' }} />
                       </>
                     ) : null}
-                    <img src="/wedy-avatar.png" alt={''} style={{ position: 'relative', width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
+                    <img src="/atam-avatar.png" alt={''} style={{ position: 'relative', width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
                     <span style={{ position: 'relative', flex: '1', minWidth: '0', fontSize: '14.5px', color: '#0a1c24', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.aiLabel}</span>
                     <span style={{ position: 'relative', fontFamily: '\'Geist Mono\',monospace', fontSize: '11px', color: '#6d5ad6' }}>{'IA'}</span>
                   </div>

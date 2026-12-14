@@ -81,7 +81,7 @@ def generate_payroll(month: int = 0, year: int = 0) -> dict:
 
 @hr_tool(A, ("Journal d'activité", "Activity log", "سجل النشاط"))
 def recent_activity(days: int = 7, limit: int = 30) -> dict:
-    """Latest actions in Wedy (who did what on which record), newest first.
+    """Latest actions in Atam (who did what on which record), newest first.
 
     Args:
       days: Look-back window (default 7).

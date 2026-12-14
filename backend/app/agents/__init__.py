@@ -1,4 +1,4 @@
-"""Wedy Copilot — a multi-agent system (LangChain + LangGraph).
+"""Atam Copilot — a multi-agent system (LangChain + LangGraph).
 
 A supervisor routes each request to specialist agents (employees, leave & requests, recruitment, documents,
 performance & training, analytics, meetings & notifications). Their tools call the same handlers as the pages of the

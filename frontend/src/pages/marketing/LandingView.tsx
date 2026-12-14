@@ -21,7 +21,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
         <header data-nav="" style={{ position: 'fixed', top: '14px', left: '0', right: '0', zIndex: '80', display: 'flex', justifyContent: 'center', padding: '0 16px', pointerEvents: 'none' }}>
           <RV as='nav' variant='down' style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: '8px', width: '100%', maxWidth: '1100px', padding: '7px 7px 7px 8px', borderRadius: '999px', background: 'rgba(7,22,28,calc(.45 + var(--nav,0) * .4))', border: '1px solid rgba(255,255,255,.09)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', boxShadow: '0 12px 40px -14px rgba(0,0,0,.6)' }}>
             <a href="#top" style={{ display: 'flex', alignItems: 'center', gap: '9px', paddingRight: '10px', color: '#f1f8f9', textDecoration: 'none', flexShrink: '0' }}>
-              <img src="/wedy-avatar.png" alt={t('lnd_wedy')} style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '1.5px solid rgba(255,255,255,.2)' }} />
+              <img src="/atam-avatar.png" alt={t('lnd_wedy')} style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '1.5px solid rgba(255,255,255,.2)' }} />
               <span style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '20px', letterSpacing: '-.03em' }}>{t('lnd_wedy')}</span>
             </a>
             <div style={{ flex: '1', minWidth: '0', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '2px', height: '38px', overflow: 'hidden' }} className="lnd-navlinks">
@@ -128,7 +128,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                   <div style={{ flex: '1', display: 'flex', minHeight: '0' }}>
                     <div style={{ width: '214px', flexShrink: '0', borderRight: '1px solid rgba(255,255,255,.06)', padding: '14px 10px', display: 'flex', flexDirection: 'column', gap: '2px', background: 'rgba(255,255,255,.012)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '2px 6px 12px' }}>
-                        <img src="/wedy-avatar.png" alt={''} style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,.15)' }} />
+                        <img src="/atam-avatar.png" alt={''} style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,.15)' }} />
                         <span style={{ fontFamily: '\'Bricolage Grotesque\',sans-serif', fontWeight: '700', fontSize: '15px', color: '#eef5f7', letterSpacing: '-.02em' }}>{t('lnd_wedy')}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '0 2px 10px', padding: '7px 10px', borderRadius: '9px', background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.06)', fontSize: '12px', color: '#6b838c' }}>
@@ -395,7 +395,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                   <div style={{ width: '294px', padding: '16px', borderRadius: '20px', background: 'rgba(240,250,251,.97)', color: '#0a1c24', boxShadow: '0 40px 80px -24px rgba(0,0,0,.8)' }} className="wedy-float2">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span style={{ position: 'relative', flexShrink: '0' }}>
-                        <img src="/wedy-avatar.png" alt={''} style={{ display: 'block', width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
+                        <img src="/atam-avatar.png" alt={''} style={{ display: 'block', width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
                         <span style={{ position: 'absolute', right: '-1px', bottom: '-1px', width: '11px', height: '11px', borderRadius: '50%', background: '#16a06b', border: '2px solid #f0fafb' }} />
                       </span>
                       <div style={{ flex: '1' }}>
@@ -721,7 +721,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                 <div style={{ position: 'relative', borderRadius: '28px', background: '#ffffff', border: '1px solid #e2e8eb', boxShadow: '0 50px 100px -40px rgba(10,28,36,.4),0 0 0 6px rgba(255,255,255,.55)', overflow: 'hidden' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px 20px', borderBottom: '1px solid #edf1f3' }}>
                     <span style={{ position: 'relative', flexShrink: '0' }}>
-                      <img src="/wedy-avatar.png" alt={t('lnd_wedy')} style={{ display: 'block', width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
+                      <img src="/atam-avatar.png" alt={t('lnd_wedy')} style={{ display: 'block', width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4' }} />
                       <span style={{ position: 'absolute', right: '0', bottom: '0', width: '12px', height: '12px', borderRadius: '50%', background: '#16a06b', border: '2px solid #ffffff' }} />
                     </span>
                     <div style={{ flex: '1', minWidth: '0' }}>
@@ -736,7 +736,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                   </div>
                   <div style={{ height: '450px', padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: '14px', backgroundColor: '#f8fafb', backgroundImage: 'radial-gradient(#e3e9ec 1px,transparent 1px)', backgroundSize: '20px 20px', overflow: 'hidden' }}>
                     <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', maxWidth: '88%' }}>
-                      <img src="/wedy-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
+                      <img src="/atam-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
                       <div style={{ padding: '11px 14px', borderRadius: '16px 16px 16px 4px', background: '#ffffff', border: '1px solid #e8eef0', fontSize: '14px', lineHeight: '1.5', color: '#1d3540' }}>{t('lnd_hi_salma_what_can_i_take_off_your')}</div>
                     </div>
                     {v.u0 ? (
@@ -757,7 +757,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                     {v.typing ? (
                       <>
                       <RV as='div' variant='up' style={{ display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
-                        <img src="/wedy-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
+                        <img src="/atam-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
                         <div style={{ display: 'flex', gap: '5px', padding: '15px 16px', borderRadius: '16px 16px 16px 4px', background: '#ffffff', border: '1px solid #e8eef0' }}>
                           <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#16b6c8' }} className="wedy-dot" />
                           <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#16b6c8', '--delay': '0.15s' } as CSSProperties} className="wedy-dot" />
@@ -769,7 +769,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                     {v.a0 ? (
                       <>
                       <RV as='div' variant='up' style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', maxWidth: '94%' }}>
-                        <img src="/wedy-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
+                        <img src="/atam-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', borderRadius: '16px 16px 16px 4px', background: '#ffffff', border: '1px solid #e8eef0', minWidth: '0' }}>
                           <div style={{ fontSize: '14px', lineHeight: '1.5', color: '#1d3540', padding: '0 2px' }}>{t('lnd_done_here_s_the_work_certificate')}</div>
                           <div style={{ borderRadius: '12px', border: '1px solid #e2e8eb', background: '#fbfcfc', padding: '14px 16px' }}>
@@ -813,7 +813,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                     {v.a1 ? (
                       <>
                       <RV as='div' variant='up' style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', maxWidth: '94%' }}>
-                        <img src="/wedy-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
+                        <img src="/atam-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', borderRadius: '16px 16px 16px 4px', background: '#ffffff', border: '1px solid #e8eef0', minWidth: '0' }}>
                           <div style={{ fontSize: '14px', lineHeight: '1.5', color: '#1d3540', padding: '0 2px' }}>{t('lnd_under_decree_2_04_469_the_notice')}</div>
                           <div style={{ borderRadius: '12px', border: '1px solid #e2e8eb', overflow: 'hidden', fontSize: '13px' }}>
@@ -849,7 +849,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                     {v.a2 ? (
                       <>
                       <RV as='div' variant='up' style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', maxWidth: '94%' }}>
-                        <img src="/wedy-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
+                        <img src="/atam-avatar.png" alt={''} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', flexShrink: '0', background: '#e4f2f4' }} />
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', borderRadius: '16px 16px 16px 4px', background: '#ffffff', border: '1px solid #e8eef0', minWidth: '0', flex: '1' }}>
                           <div style={{ fontSize: '14px', lineHeight: '1.5', color: '#1d3540', padding: '0 2px' }}>{t('lnd_absence_rate_this_quarter_by')}</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '14px', borderRadius: '12px', border: '1px solid #e2e8eb', background: '#fbfcfc' }}>
@@ -1198,7 +1198,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                 <div style={{ position: 'absolute', left: '50%', top: '50%', width: '136px', height: '136px', margin: '-68px 0 0 -68px' }}>
                   <span style={{ position: 'absolute', inset: '0', borderRadius: '50%', border: '1.5px solid rgba(95,227,240,.55)' }} className="wedy-ping" />
                   <span style={{ position: 'absolute', inset: '0', borderRadius: '50%', border: '1.5px solid rgba(95,227,240,.55)', '--delay': '1.3s' } as CSSProperties} className="wedy-ping" />
-                  <img src="/wedy-avatar.png" alt={t('lnd_wedy')} style={{ position: 'relative', display: 'block', width: '136px', height: '136px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.55)', boxShadow: '0 0 70px -8px rgba(39,192,212,.75)' }} />
+                  <img src="/atam-avatar.png" alt={t('lnd_wedy')} style={{ position: 'relative', display: 'block', width: '136px', height: '136px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.55)', boxShadow: '0 0 70px -8px rgba(39,192,212,.75)' }} />
                   <span style={{ position: 'absolute', left: '50%', bottom: '-14px', transform: 'translateX(-50%)', whiteSpace: 'nowrap', padding: '4px 11px', borderRadius: '99px', background: '#06141a', border: '1px solid rgba(95,227,240,.45)', fontFamily: '\'Geist Mono\',monospace', fontSize: '11px', color: '#5fe3f0' }}>{t('lnd_wedy_ai')}</span>
                 </div>
                 <div style={{ position: 'absolute', inset: '0', '--dur': '80s' } as CSSProperties} className="wedy-spin">
@@ -1691,7 +1691,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '28px' }}>
                     <span style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '58px', letterSpacing: '-.05em', lineHeight: '1', color: '#0a1c24' }}>{t('lnd_custom')}</span>
                   </div>
-                  <a href="mailto:support@wedy.ma?subject=Wedy%20Enterprise" style={{ marginTop: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '14px 18px', borderRadius: '13px', background: '#0a1c24', color: '#ffffff', fontWeight: '600', fontSize: '15px', textDecoration: 'none', transition: 'background .2s' }} className="lnd-h11">{t('lnd_contact_sales')}</a>
+                  <a href="mailto:support@wedy.ma?subject=Atam%20Enterprise" style={{ marginTop: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '14px 18px', borderRadius: '13px', background: '#0a1c24', color: '#ffffff', fontWeight: '600', fontSize: '15px', textDecoration: 'none', transition: 'background .2s' }} className="lnd-h11">{t('lnd_contact_sales')}</a>
                   <div style={{ height: '1px', background: '#edf1f3', margin: '28px 0 24px' }} />
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '13px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '11px', fontSize: '14.5px', color: '#33474f' }}>
@@ -1741,7 +1741,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
               <RV as='div' variant='scale' style={{ position: 'relative', width: '96px', height: '96px' }}>
                 <span style={{ position: 'absolute', inset: '0', borderRadius: '50%', border: '1.5px solid rgba(95,227,240,.55)' }} className="wedy-ping" />
                 <span style={{ position: 'absolute', inset: '0', borderRadius: '50%', border: '1.5px solid rgba(95,227,240,.55)', '--delay': '1.3s' } as CSSProperties} className="wedy-ping" />
-                <img src="/wedy-avatar.png" alt={t('lnd_wedy')} style={{ position: 'relative', display: 'block', width: '96px', height: '96px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.55)', boxShadow: '0 0 60px -6px rgba(39,192,212,.7)' }} />
+                <img src="/atam-avatar.png" alt={t('lnd_wedy')} style={{ position: 'relative', display: 'block', width: '96px', height: '96px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '2px solid rgba(95,227,240,.55)', boxShadow: '0 0 60px -6px rgba(39,192,212,.7)' }} />
               </RV>
               <RV as='h2' variant='up' delay={100} style={{ margin: '38px 0 0', fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: 'clamp(44px,6.4vw,88px)', lineHeight: '.98', letterSpacing: '-.05em', color: '#f1f8f9', textWrap: 'balance' }}>{t('lnd_ready_to_transform_your_hr')}</RV>
               <RV as='p' variant='up' delay={200} style={{ margin: '24px 0 0', fontSize: '19px', lineHeight: '1.6', color: '#9fb4bb', maxWidth: '520px', textWrap: 'pretty' }}>{t('lnd_join_hr_teams_using_wedy_to')}</RV>
@@ -1751,7 +1751,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                   <span style={{ position: 'relative' }}>{t('lnd_start_free_trial')}</span>
                   <span style={{ position: 'relative', display: 'inline-flex', width: '18px', height: '18px' }}><ArrowRight size={18} className="wy-flip" style={{ display: 'block' }} /></span>
                 </Link>
-                <a href="mailto:support@wedy.ma?subject=Wedy%20demo" data-magnet="" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '17px 24px', borderRadius: '14px', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.14)', color: '#e8eff1', fontWeight: '600', fontSize: '16.5px', textDecoration: 'none', transform: 'translate(var(--tx,0px),var(--ty,0px))', transition: 'transform .35s cubic-bezier(.2,.8,.2,1),background .2s' }} className="lnd-h6">{t('lnd_book_a_demo')}</a>
+                <a href="mailto:support@wedy.ma?subject=Atam%20demo" data-magnet="" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '17px 24px', borderRadius: '14px', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.14)', color: '#e8eff1', fontWeight: '600', fontSize: '16.5px', textDecoration: 'none', transform: 'translate(var(--tx,0px),var(--ty,0px))', transition: 'transform .35s cubic-bezier(.2,.8,.2,1),background .2s' }} className="lnd-h6">{t('lnd_book_a_demo')}</a>
               </RV>
             </div>
           </section>
@@ -1759,7 +1759,7 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
             <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '56px 0 40px', borderTop: '1px solid rgba(255,255,255,.08)', display: 'flex', flexWrap: 'wrap', gap: '48px', justifyContent: 'space-between' }}>
               <div style={{ maxWidth: '320px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img src="/wedy-avatar.png" alt={''} style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '1.5px solid rgba(255,255,255,.2)' }} />
+                  <img src="/atam-avatar.png" alt={''} style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', background: '#0f262e', border: '1.5px solid rgba(255,255,255,.2)' }} />
                   <span style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '21px', letterSpacing: '-.03em', color: '#f1f8f9' }}>{t('lnd_wedy')}</span>
                 </div>
                 <p style={{ margin: '16px 0 0', fontSize: '14.5px', lineHeight: '1.6', color: '#8ea5ad' }}>{t('lnd_the_ai_native_hr_platform_for')}</p>

@@ -27,14 +27,14 @@ export function DarkHeroPanel({ children, radius = 24, orbs = true, grid = false
   );
 }
 
-/** "Analyse de Wedy" block: AI tint gradient, Wedy avatar, violet label. */
+/** "Analyse de Atam" block: AI tint gradient, Atam avatar, violet label. */
 export function AIInsight({ children, title, className, style }: {
   children: ReactNode; title?: string; className?: string; style?: CSSProperties;
 }) {
   const { t } = useLang();
   return (
     <div className={cx('wy-ai', className)} style={style}>
-      <img className="wy-ai-avatar" src="/wedy-avatar.png" alt="" />
+      <img className="wy-ai-avatar" src="/atam-avatar.png" alt="" />
       <div style={{ minWidth: 0 }}>
         <div className="wy-ai-label">{title ?? t('wedy_analysis')}</div>
         <div className="wy-ai-text">{children}</div>

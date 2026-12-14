@@ -68,13 +68,21 @@ def approve_request(
 
     req = response.data[0]
     status_label = "approuvée" if status == "approved" else "refusée"
-    create_notification(
-        supabase,
-        user_id=req["profile_id"],
-        message=f"Votre demande de {req.get('type', 'demande')} a été {status_label}.",
-        title=f"Demande {status_label}",
-        notif_type="info" if status == "approved" else "warning",
-    )
+    requester = req.get("user_id") or req.get("profile_id")
+    if requester:
+        if req.get("type") == "equipment":
+            msg = ("Votre signalement de matériel a été pris en charge par le service RH." if status == "approved"
+                   else "Votre signalement de matériel a été clôturé par le service RH.")
+        else:
+            msg = f"Votre demande de {req.get('type', 'demande')} a été {status_label}."
+        create_notification(
+            supabase,
+            user_id=requester,
+            message=msg,
+            title=f"Demande {status_label}",
+            notif_type="info" if status == "approved" else "warning",
+            link="/employee/materiel" if req.get("type") == "equipment" else None,
+        )
     log_action(supabase, current_user["id"], f"{status.upper()}_REQUEST", "hr_request", str(request_id))
     return req
 
@@ -96,7 +104,8 @@ DOC_LABELS = {
     "lettre_recommandation": "Lettre de recommandation", "autre": "Autre document",
 }
 OTHER_LABELS = {"leave": "Demande de congé", "document": "Demande de document",
-                "update": "Mise à jour des informations", "other": "Autre demande"}
+                "update": "Mise à jour des informations", "other": "Autre demande",
+                "equipment": "Problème de matériel"}
 PENDING_STATES = ("pending", "in_progress")
 
 
@@ -149,18 +158,18 @@ def _inbox_items(supabase: Client) -> tuple[list, list]:
 
     try:
         try:
-            rows = (supabase.table("hr_requests").select("*, profiles(full_name, email)")
+            rows = (supabase.table("hr_requests").select("*, employees(id, full_name, department)")
                     .order("created_at", desc=True).limit(500).execute().data or [])
         except Exception:
             rows = (supabase.table("hr_requests").select("*")
                     .order("created_at", desc=True).limit(500).execute().data or [])
         for r in rows:
-            p = r.get("profiles") or {}
+            p = r.get("profiles") or r.get("employees") or {}
             items.append({
-                "kind": "other", "id": r["id"], "employee_id": None,
-                "employee_name": p.get("full_name") or p.get("email") or "—", "department": None,
+                "kind": "other", "id": r["id"], "employee_id": r.get("employee_id"),
+                "employee_name": p.get("full_name") or p.get("email") or "—", "department": p.get("department"),
                 "title": OTHER_LABELS.get(r.get("type"), r.get("type") or "Demande"),
-                "details": r.get("comment") or "",
+                "details": r.get("comment") or r.get("description") or "",
                 "status": r.get("status") or "pending", "note": None,
                 "created_at": r.get("created_at"),
             })

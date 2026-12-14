@@ -505,6 +505,7 @@ export function EmployeeFolderView({ v }: { v: EmployeeFolderVals }) {
           </div>
           </>
         ) : null}
+        {v.tEquip ? v.equipNode : null}
         {v.tPerf ? (
           <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: '16px', alignItems: 'start' }}>

@@ -137,7 +137,7 @@ export function PerformanceView({ v }: { v: PerformanceVals }) {
             </RV>
             <RV as='div' variant='up' delay={200} style={{ padding: '20px', borderRadius: '20px', background: 'linear-gradient(140deg,#5444b8,#6d5ad6 55%,#0e7f96)', color: '#ffffff' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <img src="/wedy-avatar.png" alt={''} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4', border: '2px solid rgba(255,255,255,.4)' }} />
+                <img src="/atam-avatar.png" alt={''} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', background: '#e4f2f4', border: '2px solid rgba(255,255,255,.4)' }} />
                 <div style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '16px' }}>{t('prf_ce_que_disent_les_entretiens')}</div>
               </div>
               <div style={{ marginTop: '10px', fontSize: '13.5px', lineHeight: '1.55' }}>{v.themesText}</div>

@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, Bot, Briefcase, Calendar, ChartColumn, CircleHelp, ClipboardCheck, ClipboardList, Clock, FileText, GraduationCap,
+  Bell, BookOpen, Boxes, Bot, Briefcase, Calendar, ChartColumn, CircleHelp, ClipboardCheck, ClipboardList, Clock, FileText, GraduationCap,
   History, House, Inbox, LayoutDashboard, Megaphone, Network, Puzzle, Settings, ShieldCheck, Star, Target, TrendingUp,
   ScanSearch, User, UserCheck, UserCog, UserPlus, Users, UserX, Video, Wallet, WandSparkles, type LucideIcon,
 } from 'lucide-react';
@@ -32,6 +32,7 @@ export const NAV_SECTIONS: NavSectionDef[] = [
     { labelKey: 'time_off', icon: Clock, to: '/app/timeoff' },
     { labelKey: 'absences', icon: UserX, to: '/app/absences' },
     { labelKey: 'payroll', icon: Wallet, to: '/app/payroll' },
+    { labelKey: 'inventory', icon: Boxes, to: '/app/inventory', badge: 'new' },
     { labelKey: 'org_chart', icon: Network, to: '/app/orgchart' },
     { labelKey: 'meetings', icon: Video, to: '/app/meetings' },
   ] },
@@ -65,6 +66,7 @@ export const PORTAL_TABS: { labelKey: TKey; icon: LucideIcon; to: string }[] = [
   { labelKey: 'portal_my_leave', icon: Calendar, to: '/employee/conges' },
   { labelKey: 'portal_my_documents', icon: FileText, to: '/employee/documents' },
   { labelKey: 'training', icon: GraduationCap, to: '/employee/formation' },
+  { labelKey: 'pm_nav', icon: Boxes, to: '/employee/materiel' },
   { labelKey: 'org_chart', icon: Network, to: '/employee/orgchart' },
   { labelKey: 'meetings', icon: Video, to: '/employee/meetings' },
   { labelKey: 'myprofile_title', icon: User, to: '/employee/profil' },
