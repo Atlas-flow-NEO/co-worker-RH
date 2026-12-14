@@ -3989,4 +3989,5 @@ export const fr = {
     pm_hint: 'Le service RH reçoit votre message avec la référence {tag}.',
     pm_send: 'Envoyer au service RH',
     pm_sent: 'Signalement envoyé au service RH',
+    inv_import_unknown: 'Non attribués (personne introuvable) : {names}',
 } as const;

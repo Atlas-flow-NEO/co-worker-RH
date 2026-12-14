@@ -60,7 +60,11 @@ export default function InventoryPage() {
     onSuccess: r => {
       qc.invalidateQueries({ queryKey: ['assets'] });
       qc.invalidateQueries({ queryKey: ['asset-stats'] });
-      notify.success(tf(t('inv_imported'), { n: r.created }), r.errors.length ? { description: tf(t('inv_import_errors'), { n: r.errors.length, first: `${r.errors[0].line}: ${r.errors[0].error}` }) } : undefined);
+      const notes = [
+        r.errors.length ? tf(t('inv_import_errors'), { n: r.errors.length, first: `${r.errors[0].line}: ${r.errors[0].error}` }) : '',
+        r.unknown_people?.length ? tf(t('inv_import_unknown'), { names: r.unknown_people.slice(0, 4).join(', ') }) : '',
+      ].filter(Boolean).join(' · ');
+      (r.created ? notify.success : notify.error)(tf(t('inv_imported'), { n: r.created }), notes ? { description: notes, duration: 9000 } : undefined);
     },
     onError: e => notify.error(getApiError(e, t('error'))),
   });

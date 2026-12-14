@@ -59,7 +59,7 @@ export const setAssetStatus = (id: string, body: { status: 'available' | 'repair
 export const importAssets = (file: File) => {
   const fd = new FormData();
   fd.append('file', file);
-  return api.post<{ created: number; errors: { line: number; error: string }[] }>('/assets/import', fd).then(r => r.data);
+  return api.post<{ created: number; errors: { line: number; error: string }[]; unknown_people?: string[] }>('/assets/import', fd).then(r => r.data);
 };
 
 async function download(url: string, params: Record<string, string> | undefined, name: string, open = false) {

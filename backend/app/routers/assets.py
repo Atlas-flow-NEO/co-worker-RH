@@ -4,6 +4,7 @@ import csv
 import io
 import os
 import re
+import unicodedata
 import uuid
 from datetime import date, datetime, timedelta
 from typing import Literal, Optional
@@ -230,20 +231,122 @@ async def export_assets(db: Client = Depends(get_db), current_user: dict = Depen
     )
 
 
+def _key(v) -> str:
+    """Header / label key: no accents, lower case, words only ("N° de Série " -> "n de serie")."""
+    t = unicodedata.normalize("NFKD", str(v or "")).encode("ascii", "ignore").decode().lower()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", t).split())
+
+
 IMPORT_ALIASES = {
-    "name": ("désignation", "designation", "nom", "name", "article"),
-    "category": ("catégorie", "categorie", "category", "type"),
-    "brand": ("marque", "brand"),
-    "model": ("modèle", "modele", "model"),
-    "serial_number": ("n° de série", "numéro de série", "numero de serie", "serial", "serial_number", "sn"),
-    "asset_tag": ("code", "code inventaire", "asset_tag", "tag"),
-    "location": ("site", "lieu", "location", "emplacement"),
-    "purchase_date": ("date d'achat", "purchase_date", "achat"),
-    "purchase_price": ("prix (mad)", "prix", "price", "purchase_price", "valeur"),
-    "supplier": ("fournisseur", "supplier"),
-    "warranty_end": ("fin de garantie", "garantie", "warranty_end"),
-    "notes": ("notes", "remarques", "commentaire"),
+    "name": ("designation", "designation du materiel", "libelle", "intitule", "nom", "nom du materiel", "name", "article",
+             "materiel", "equipement", "produit", "description", "item", "objet", "bien"),
+    "category": ("categorie", "category", "type", "famille", "type de materiel", "nature"),
+    "brand": ("marque", "brand", "fabricant", "constructeur"),
+    "model": ("modele", "model", "reference", "ref"),
+    "serial_number": ("n de serie", "numero de serie", "no de serie", "num serie", "serie", "serial", "serial number", "sn", "s n", "imei"),
+    "asset_tag": ("code", "code inventaire", "n inventaire", "numero inventaire", "asset tag", "tag", "etiquette"),
+    "location": ("site", "lieu", "location", "emplacement", "bureau", "localisation", "agence", "ville"),
+    "purchase_date": ("date d achat", "date achat", "purchase date", "achat", "date d acquisition", "acquisition"),
+    "purchase_price": ("prix mad", "prix", "price", "purchase price", "valeur", "montant", "cout", "prix d achat", "prix achat", "prix ttc", "prix ht"),
+    "supplier": ("fournisseur", "supplier", "vendeur"),
+    "warranty_end": ("fin de garantie", "garantie", "warranty end", "date fin garantie", "fin garantie"),
+    "notes": ("notes", "note", "remarques", "remarque", "commentaire", "commentaires", "observations", "observation"),
+    "holder": ("attribue a", "affecte a", "utilisateur", "detenteur", "employe", "collaborateur", "beneficiaire", "responsable"),
+    "status": ("statut", "status", "etat du materiel"),
+    "condition": ("etat", "condition"),
 }
+CATEGORY_WORDS = [
+    ("laptop", ("ordinateur", "laptop", "pc", "portable", "macbook", "notebook", "thinkpad", "unite centrale", "desktop", "computer", "حاسوب")),
+    ("screen", ("ecran", "moniteur", "screen", "monitor", "شاشة")),
+    ("phone", ("telephone", "phone", "smartphone", "iphone", "mobile", "gsm", "هاتف")),
+    ("tablet", ("tablette", "tablet", "ipad")),
+    ("printer", ("imprimante", "printer", "scanner", "photocopieur", "copieur")),
+    ("vehicle", ("vehicule", "voiture", "auto", "camion", "moto", "vehicle", "car")),
+    ("furniture", ("mobilier", "bureau", "chaise", "fauteuil", "armoire", "table", "furniture")),
+    ("badge", ("badge", "cle", "carte d acces", "key")),
+    ("accessory", ("accessoire", "casque", "souris", "clavier", "chargeur", "cable", "accessory", "headset", "mouse", "keyboard", "dock")),
+]
+STATUS_WORDS = {"available": ("available", "en stock", "stock", "disponible"), "assigned": ("assigned", "attribue", "affecte"),
+                "repair": ("repair", "en reparation", "reparation", "panne"), "retired": ("retired", "mis au rebut", "rebut", "reforme"),
+                "lost": ("lost", "perdu", "vole", "perdu vole")}
+CONDITION_WORDS = {"new": ("new", "neuf"), "good": ("good", "bon", "bon etat", "tres bon"), "fair": ("fair", "moyen", "usage", "use"),
+                   "damaged": ("damaged", "endommage", "abime", "casse", "mauvais")}
+HEADER_SCAN_ROWS = 15
+
+
+def _category(v) -> str:
+    k = _key(v)
+    if k in {c for c, _ in CATEGORY_WORDS} or k == "other":
+        return k
+    for cat, words in CATEGORY_WORDS:
+        if any(w == k or f" {w} " in f" {k} " for w in words):
+            return cat
+    return "other"
+
+
+def _pick(table: dict, v) -> Optional[str]:
+    k = _key(v)
+    return next((code for code, words in table.items() if k in words), None)
+
+
+def _price(v) -> Optional[float]:
+    if isinstance(v, (int, float)):
+        return float(v)
+    t = re.sub(r"[^\d,.\-]", "", str(v))
+    if not t:
+        return None
+    if "," in t and "." in t:  # 12.500,00 or 12,500.00: the last separator is the decimal one
+        t = t.replace(".", "").replace(",", ".") if t.rfind(",") > t.rfind(".") else t.replace(",", "")
+    else:
+        t = t.replace(",", ".")
+        if t.count(".") > 1:
+            t = t.replace(".", "")
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def _text(v) -> str:
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))  # Excel turns 12345 into 12345.0
+    return str(v).strip()
+
+
+def _read_grids(raw: bytes, filename: str) -> list:
+    """Every sheet of the file as a header-less grid (the header row is found afterwards)."""
+    import pandas as pd
+
+    if filename.endswith((".xlsx", ".xlsm", ".xls")):
+        sheets = pd.read_excel(io.BytesIO(raw), sheet_name=None, header=None, dtype=object)
+        return [df for df in sheets.values() if not df.empty]
+    for enc in ("utf-8-sig", "cp1252"):  # Excel (FR) saves CSV files in Windows-1252
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        text = raw.decode("latin-1")
+    first = text.splitlines()[0] if text else ""
+    sep = max((";", ",", "\t"), key=first.count) if first else ";"
+    return [pd.read_csv(io.StringIO(text), sep=sep, header=None, dtype=object, skip_blank_lines=True, engine="python")]
+
+
+def _find_header(grid) -> Optional[tuple[int, dict]]:
+    """Row index of the header and {field: column} — the first row (of the first 15) that names the item column."""
+    for r in range(min(HEADER_SCAN_ROWS, len(grid))):
+        cells = {c: _key(grid.iat[r, c]) for c in range(grid.shape[1])}
+        mapping: dict = {}
+        for field, aliases in IMPORT_ALIASES.items():
+            col = next((c for c, k in cells.items() if k in aliases), None)
+            if col is None and field == "name":  # "Désignation du matériel", "Nom de l'article"…
+                col = next((c for c, k in cells.items() if k and any(k.startswith(a + " ") for a in ("designation", "libelle", "nom", "article", "materiel"))), None)
+            if col is not None and col not in mapping.values():
+                mapping[field] = col
+        if "name" in mapping:
+            return r, mapping
+    return None
 
 
 @router.post("/import")
@@ -255,55 +358,88 @@ async def import_assets(
     import pandas as pd
 
     raw = await file.read()
-    name = (file.filename or "").lower()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Le fichier est vide.")
     try:
-        if name.endswith((".xlsx", ".xls")):
-            df = pd.read_excel(io.BytesIO(raw))
-        else:
-            text = raw.decode("utf-8-sig", errors="replace")
-            df = pd.read_csv(io.StringIO(text), sep=None, engine="python")
+        grids = _read_grids(raw, (file.filename or "").lower())
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Fichier illisible : {e}")
+        raise HTTPException(status_code=400, detail=f"Fichier illisible (CSV ou Excel attendu) : {e}")
 
-    cols = {str(c).strip().lower(): c for c in df.columns}
-    mapping = {f: next((cols[a] for a in aliases if a in cols), None) for f, aliases in IMPORT_ALIASES.items()}
-    if not mapping["name"]:
-        raise HTTPException(status_code=400, detail="Colonne « Désignation » introuvable dans le fichier.")
+    found = None
+    for grid in grids:
+        hit = _find_header(grid)
+        if hit:
+            found = (grid, *hit)
+            break
+    if not found:
+        seen = [str(v).strip() for g in grids[:1] for v in g.iloc[0].tolist() if pd.notna(v) and str(v).strip()][:8] if grids else []
+        raise HTTPException(status_code=400, detail=(
+            "Colonne du nom du matériel introuvable. Nommez-la « Désignation » (ou Libellé, Article, Matériel, Nom)."
+            + (f" Colonnes lues : {', '.join(seen)}." if seen else "")
+        ))
+    grid, header_row, mapping = found
 
-    created, errors = 0, []
-    for i, row in df.iterrows():
-        rec = {}
+    people = {}
+    if "holder" in mapping:
+        for e in db.table("employees").select("id, full_name, email, status").execute().data or []:
+            for k in (_key(e.get("full_name")), _key(e.get("email"))):
+                if k:
+                    people[k] = e
+
+    created, errors, unknown_people = 0, [], set()
+    for r in range(header_row + 1, len(grid)):
+        rec, holder = {}, None
         for f, col in mapping.items():
-            if col is None:
-                continue
-            v = row[col]
-            if pd.isna(v):
+            v = grid.iat[r, col]
+            if v is None or (not isinstance(v, str) and pd.isna(v)) or (isinstance(v, str) and not v.strip()):
                 continue
             if f in ("purchase_date", "warranty_end"):
                 try:
-                    v = pd.to_datetime(v, dayfirst=True).date().isoformat()
+                    v = pd.to_datetime(v, dayfirst=not isinstance(v, (datetime, date)) and not re.match(r"^\d{4}-", str(v))).date().isoformat()
                 except Exception:
                     continue
             elif f == "purchase_price":
-                try:
-                    v = float(str(v).replace(" ", "").replace(",", "."))
-                except ValueError:
+                v = _price(v)
+                if v is None:
                     continue
+            elif f == "category":
+                v = _category(v)
+            elif f == "status":
+                v = _pick(STATUS_WORDS, v)
+                if not v:
+                    continue
+            elif f == "condition":
+                v = _pick(CONDITION_WORDS, v)
+                if not v:
+                    continue
+            elif f == "holder":
+                holder = people.get(_key(v))
+                if not holder:
+                    unknown_people.add(_text(v))
+                continue
             else:
-                v = str(v).strip()
+                v = _text(v)[:2000]
             rec[f] = v
         if not rec.get("name"):
             continue
+        status = rec.pop("status", None)
         rec.setdefault("asset_tag", _next_tag(db))
-        rec["status"] = "available"
+        rec.setdefault("category", "other")
+        rec["status"] = status if status in ("repair", "retired", "lost") else "available"
         try:
-            res = repo.create_asset(db, rec)
-            _event(db, current_user, res.data[0]["id"], "created", note="Import")
+            asset = repo.create_asset(db, rec).data[0]
+            _event(db, current_user, asset["id"], "created", note="Import")
             created += 1
         except Exception as e:
-            errors.append({"line": int(i) + 2, "error": _db_error(e).detail})
+            errors.append({"line": r + 1, "error": _db_error(e).detail})
+            continue
+        if holder and rec["status"] == "available":
+            try:  # no PDF for a bulk import: the forms would flood the employees' documents
+                await assign_asset(asset["id"], AssignBody(employee_id=holder["id"], file_to_employee=False, note="Import"), db, current_user)
+            except HTTPException as e:
+                errors.append({"line": r + 1, "error": f"Créé mais non attribué : {e.detail}"})
     log_action(db, current_user["id"], "IMPORT", "asset", None)
-    return {"created": created, "errors": errors[:50]}
+    return {"created": created, "errors": errors[:50], "unknown_people": sorted(unknown_people)[:20]}
 
 
 # ── single item ───────────────────────────────────────────────────────────────

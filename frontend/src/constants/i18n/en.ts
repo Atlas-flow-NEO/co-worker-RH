@@ -3935,4 +3935,5 @@ export const en = {
     pm_hint: 'HR receives your message with reference {tag}.',
     pm_send: 'Send to HR',
     pm_sent: 'Report sent to HR',
+    inv_import_unknown: 'Not assigned (person not found): {names}',
 } as const;

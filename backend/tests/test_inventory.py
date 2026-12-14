@@ -125,6 +125,42 @@ def test_employee_sees_and_reports_only_their_own_equipment():
     assert c.post(f"/api/portal/me/assets/{other['id']}/report", json={"kind": "lost", "message": "perdu"}).status_code == 404
 
 
+def test_import_reads_files_saved_by_excel():
+    import io as _io
+    from openpyxl import Workbook
+    c, db = client()
+    # 1. CSV saved by Excel (Windows-1252), with a title row above the headers
+    csv = "Inventaire Atlas NéoDig 2026;;;\nDésignation;Catégorie;Prix;Attribué à\nPC Bureau;Ordinateur portable;12 500,00 MAD;Salma Bennani\nChaise;Mobilier;;Inconnu Test\n"
+    r = c.post("/api/assets/import", files={"file": ("export.csv", csv.encode("cp1252"), "text/csv")}).json()
+    assert r["created"] == 2 and r["unknown_people"] == ["Inconnu Test"]
+    pc = next(a for a in db.tables["assets"] if a["name"] == "PC Bureau")
+    assert pc["category"] == "laptop" and pc["purchase_price"] == 12500.0 and pc["employee_id"] == EMP and pc["status"] == "assigned"
+    assert not db.tables["employee_files"]                        # no PDF flood on a bulk import
+    # 2. Excel: second sheet, capitals, other header names, numbers as floats
+    wb = Workbook(); wb.active.title = "Notes"; wb.active["A1"] = "rien ici"
+    ws = wb.create_sheet("Matériel")
+    ws.append(["LISTE DU MATERIEL"]); ws.append([])
+    ws.append(["LIBELLÉ", "MARQUE", "N° DE SÉRIE", "VALEUR", "ETAT"])
+    ws.append(["Écran 24", "Dell", 123456, 1800, "Neuf"])
+    buf = _io.BytesIO(); wb.save(buf)
+    r = c.post("/api/assets/import", files={"file": ("stock.xlsx", buf.getvalue(), "application/octet-stream")}).json()
+    assert r["created"] == 1
+    sc = next(a for a in db.tables["assets"] if a["name"] == "Écran 24")
+    assert sc["serial_number"] == "123456" and sc["brand"] == "Dell" and sc["purchase_price"] == 1800 and sc["condition"] == "new"
+    # 3. a file without any name column says which columns it read
+    bad = c.post("/api/assets/import", files={"file": ("x.csv", "Foo;Bar\n1;2\n".encode(), "text/csv")})
+    assert bad.status_code == 400 and "Foo, Bar" in bad.json()["detail"]
+
+
+def test_reimporting_the_export_keeps_codes_unique():
+    c, db = client()
+    c.post("/api/assets", json={"name": "PC 1", "category": "laptop", "employee_id": EMP})
+    exported = c.get("/api/assets/export.csv").content
+    r = c.post("/api/assets/import", files={"file": ("inventaire.csv", exported, "text/csv")}).json()
+    # the fake database has no unique index: the real one refuses the duplicate code (409 → listed in errors)
+    assert r["created"] + len(r["errors"]) == 1
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
