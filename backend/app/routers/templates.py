@@ -395,7 +395,10 @@ async def import_template_from_file(
 
     variables = sorted(set(re.findall(r"\{\{(\w+)\}\}", body_template)))
 
-    base_code = re.sub(r"[^\w]", "_", name_fr.lower())[:40]
+    import unicodedata
+    ascii_name = unicodedata.normalize("NFKD", name_fr).encode("ascii", "ignore").decode()
+    # ASCII only: the storage refuses accented file names (« à durée »), and the code names the file
+    base_code = re.sub(r"[^a-z0-9]+", "_", ascii_name.lower()).strip("_")[:40] or "modele"
     code = f"{base_code}_{int(time.time()) % 100000}"
 
     data = {

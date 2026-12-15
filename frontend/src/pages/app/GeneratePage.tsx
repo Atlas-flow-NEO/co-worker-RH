@@ -67,8 +67,11 @@ const resolveVar = (name: string, emp: Employee, co: CompanyProfile, signer = ''
     full_name: () => emp.full_name || '', cin: () => emp.cin || '', email: () => emp.email || '', phone: () => emp.phone || '',
     address: () => emp.address || '', city: () => emp.city || '', nationality: () => emp.nationality || '',
     position: () => emp.position || '', department: () => emp.department || '', manager: () => emp.manager || '',
-    matricule: () => emp.matricule || '', contract_type: () => emp.contract_type || '', hire_date: () => fmt(emp.hire_date),
-    contract_start: () => fmt(emp.contract_start || emp.hire_date), contract_end: () => (emp.contract_end ? fmt(emp.contract_end) : ''),
+    matricule: () => emp.matricule || '', contract_type: () => emp.contract_type || '', hire_date: () => fmt(emp.status === 'intern' ? emp.internship_start || emp.hire_date : emp.hire_date),
+    // an intern's period is the internship
+    contract_start: () => fmt(emp.status === 'intern' ? emp.internship_start || emp.contract_start : emp.contract_start || emp.hire_date),
+    contract_end: () => (emp.status === 'intern' ? fmt(emp.internship_end || emp.contract_end) : emp.contract_end ? fmt(emp.contract_end) : ''),
+    civility: () => '',
     internship_start: () => fmt(emp.internship_start), internship_end: () => (emp.internship_end ? fmt(emp.internship_end) : ''),
     salary: () => (emp.salary ? `${Number(emp.salary).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD` : ''), today: () => ddmmyyyy(new Date()), company: () => co.name || '',
     company_address: () => co.address || '', company_city: () => co.city || '', company_phone: () => co.phone || '', company_email: () => co.email || '',

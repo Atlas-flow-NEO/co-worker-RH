@@ -60,8 +60,11 @@ _RULES: list[tuple[str, str]] = [
 ]
 
 # What a bracketed placeholder says when the words before it do not tell: « [Nom et prénom] ».
-BRACKET = re.compile(r"\[([^\[\]\n]{2,90})\]")
+BRACKET = re.compile(r"\[([^\[\]]{2,90})\]")  # Word line breaks may sit inside: « [Numéro de ⏎ CIN] »
 _LABELS: list[tuple[str, str]] = [
+    (r"^(?:madame|monsieur|mme|m\.?|mr\.?)\s*/\s*(?:madame|monsieur|mme|m\.?|mr\.?|mlle)", "civility"),
+    (r"^(?:numero (?:de (?:la )?)?)?(?:cin|carte d.identite)", "cin"),
+    (r"^date d.?(?:entree|embauche)", "hire_date"),
     (r"^(?:nom et prenoms?|prenoms? et nom|nom complet)", "full_name"),
     (r"^intitule du poste", "position"),
     (r"^date de debut", "contract_start"),
@@ -79,7 +82,7 @@ def field_for_bracket(before: str, label: str) -> str | None:
     f = field_for(before)
     if f:
         return f
-    lab = _plain(label).strip()
+    lab = _plain(label.replace("\n", " ")).strip()
     for rx, field in _LABELS_C:
         if rx.search(lab):
             return field
@@ -130,3 +133,26 @@ def fill_blanks(body: str) -> tuple[str, list[str]]:
         last = m.end()
     out.append(body[last:])
     return "".join(out), sorted(set(used))
+
+
+_BY_HAND = re.compile(r"(?:signature|paraphe|cachet|visa|lu et approuve)[^.]{0,30}$")
+
+
+def ai_key(before: str, label: str | None = None) -> str | None:
+    """Key of a placeholder the rules do not name (None for lines meant to be filled by hand)."""
+    ctx = _plain(before)[-60:].strip()
+    if _BY_HAND.search(ctx):
+        return None
+    return "ai:" + (_plain(label).strip()[:60] if label else ctx[-40:])
+
+
+def ask_ai(unknown: dict, ctx: dict) -> dict:
+    """AI values for unknown placeholders; never fails the generation."""
+    if not unknown:
+        return {}
+    try:
+        from app.services.ai_service import fill_placeholders
+        return fill_placeholders(unknown, ctx)
+    except Exception as e:
+        print(f"[documents] AI fill skipped: {e}")
+        return {}

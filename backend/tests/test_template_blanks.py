@@ -80,7 +80,7 @@ def test_word_file_is_filled_in_place_keeping_its_formatting():
     doc.save(buf)
 
     assert docx_fields(buf.getvalue()) == ["cin", "full_name", "hire_date", "position", "reference"]
-    out = Document(io.BytesIO(fill_docx(buf.getvalue(), {
+    out = Document(io.BytesIO(fill_docx(buf.getvalue(), use_ai=False, ctx={
         "full_name": "Mohamed Gridda", "cin": "BK123456", "hire_date": "01/03/2024", "position": "Développeur", "reference": "RH/2026/E1"})))
     para = out.paragraphs[0]
     assert para.text == "M. / Mme Mohamed Gridda, titulaire de la CIN n° BK123456, depuis le 01/03/2024."
@@ -104,12 +104,32 @@ def test_contract_brackets_and_form_lines_name_the_right_person():
     ctx = {"company_city": "Casablanca", "company_rc": "123", "company_ice": "0099", "signatory_name": "A. Taimour",
            "signatory_title": "DRH", "signatory_full": "A. Taimour, DRH", "full_name": "Mohamed Gridda", "cin": "BK1",
            "company_ids": "RC 123 / ICE 0099"}
-    out = Document(io.BytesIO(fill_docx(buf.getvalue(), ctx)))
+    out = Document(io.BytesIO(fill_docx(buf.getvalue(), ctx, use_ai=False)))
     assert out.paragraphs[0].text == ("Atlas NéoDig, immatriculée au RC de Casablanca sous le n° 123, ICE 0099, représentée par "
                                       "A. Taimour, en qualité de DRH. Mohamed Gridda, titulaire de la CIN n° BK1.")
     assert out.paragraphs[1].text == "Nom et prénom  \tMohamed Gridda"
     assert out.paragraphs[2].text == "RC / ICE / IF  \tRC 123 / ICE 0099"
     assert out.paragraphs[3].text == "Durée de l’essai  \t"            # unknown: left for the HR team
+
+
+def test_bracket_cut_over_two_lines_and_intern_dates():
+    from docx import Document
+    from app.services.docx_fill import fill_docx
+    from app.routers.generate import build_context
+    doc = Document()
+    doc.add_paragraph("[Madame / Monsieur] TAIMOUR Abdellah, titulaire de la CIN n° [Numéro de")
+    doc.add_paragraph("CIN], a effectué un stage du [Date de début] au [Date de")
+    doc.add_paragraph("fin], en qualité de stagiaire.")
+    buf = io.BytesIO()
+    doc.save(buf)
+    emp = {"id": "e1", "full_name": "TAIMOUR Abdellah", "status": "intern", "cin": "BK1",
+           "internship_start": "2026-07-01", "internship_end": "2026-09-30", "custom_fields": {"gender": "M"}}
+    out = Document(io.BytesIO(fill_docx(buf.getvalue(), build_context(emp), use_ai=False)))
+    assert [p.text for p in out.paragraphs] == [
+        "Monsieur TAIMOUR Abdellah, titulaire de la CIN n° BK1,",
+        "a effectué un stage du 01/07/2026 au 30/09/2026,",
+        "en qualité de stagiaire.",
+    ]
 
 
 if __name__ == "__main__":

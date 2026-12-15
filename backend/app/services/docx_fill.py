@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 from typing import Iterable
 
-from app.services.template_blanks import BLANK, BRACKET, field_for, field_for_bracket
+from app.services.template_blanks import BLANK, BRACKET, ai_key, ask_ai, field_for, field_for_bracket
 
 FIELD = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 
@@ -55,18 +55,26 @@ def _replace_span(runs, start: int, end: int, value: str) -> None:
             r.text = text[:a] + text[b:]
 
 
-def _spans(full: str) -> list[tuple[int, int, str]]:
+def _spans(full: str, unknown: dict | None = None) -> list[tuple[int, int, str]]:
     """(start, end, field) of every placeholder of a paragraph: {{field}}, « ____ », « [label] », « Label ⇥ »."""
     spans: list[tuple[int, int, str]] = [(m.start(), m.end(), m.group(1)) for m in FIELD.finditer(full)]
     taken = lambda i: any(s <= i < e for s, e, _ in spans)
+    def other(m, label=None):
+        # not named by the rules: the AI may know it from the person's data
+        if unknown is None:
+            return None
+        k = ai_key(full[:m.start()], label)
+        if k:
+            unknown.setdefault(k, {"placeholder": m.group(0)[:90], "context": full[max(0, m.start() - 160):m.end() + 80]})
+        return k
     for m in BLANK.finditer(full):
         if not taken(m.start()):
-            f = field_for(full[:m.start()])
+            f = field_for(full[:m.start()]) or other(m)
             if f:
                 spans.append((m.start(), m.end(), f))
     for m in BRACKET.finditer(full):
         if not taken(m.start()):
-            f = field_for_bracket(full[:m.start()], m.group(1))
+            f = field_for_bracket(full[:m.start()], m.group(1)) or other(m, m.group(1))
             if f:
                 spans.append((m.start(), m.end(), f))
     # a form line: « Nom et prénom <tab> » with nothing after the tab (Word draws the dotted leader)
@@ -78,12 +86,12 @@ def _spans(full: str) -> list[tuple[int, int, str]]:
     return spans
 
 
-def fill_paragraph(p, ctx: dict) -> list[str]:
+def fill_paragraph(p, ctx: dict, with_ai: bool = False) -> list[str]:
     """Fill the placeholders of one paragraph inside its runs. Returns the fields used."""
     used: list[str] = []
     full = "".join(r.text for r in p.runs)
     # from the end, so earlier offsets stay valid
-    for start, end, field in sorted(_spans(full), reverse=True):
+    for start, end, field in sorted(_spans(full, {} if with_ai else None), reverse=True):
         value = ctx.get(field)
         if value in (None, ""):
             continue  # unknown value: the placeholder stays, to be filled by hand
@@ -95,12 +103,39 @@ def fill_paragraph(p, ctx: dict) -> list[str]:
     return used
 
 
-def fill_docx(source: bytes, ctx: dict) -> bytes:
+def _join_split_brackets(paras: list) -> None:
+    """« [Numéro de » | « CIN], a effectué… »: a bracket cut over two lines (documents made from a PDF) is put
+    back together in the first line, so it can be filled like any other."""
+    for a, b in zip(paras, paras[1:]):
+        ta = "".join(r.text for r in a.runs)
+        if ta.rfind("[") <= ta.rfind("]"):
+            continue
+        tb = "".join(r.text for r in b.runs)
+        close = tb.find("]")
+        if close < 0 or 0 <= tb.find("[") < close or close > 60:
+            continue
+        end = close + 1
+        while end < len(tb) and tb[end] in ",.;:":   # the punctuation that follows goes up with it
+            end += 1
+        piece = tb[:end]
+        a.runs[-1].text = a.runs[-1].text.rstrip() + " " + piece.lstrip()
+        _replace_span(b.runs, 0, end, "")
+        if b.runs and b.runs[0].text.startswith(" "):
+            b.runs[0].text = b.runs[0].text.lstrip()
+
+
+def fill_docx(source: bytes, ctx: dict, use_ai: bool = True) -> bytes:
     from docx import Document
     doc = Document(io.BytesIO(source))
-    for p in _paragraphs(doc):
-        if p.runs:
-            fill_paragraph(p, ctx)
+    paras = [p for p in _paragraphs(doc) if p.runs]
+    _join_split_brackets(paras)
+    if use_ai:
+        unknown: dict = {}
+        for p in paras:
+            _spans("".join(r.text for r in p.runs), unknown)
+        ctx = {**ctx, **ask_ai(unknown, ctx)}
+    for p in paras:
+        fill_paragraph(p, ctx, with_ai=use_ai)
     out = io.BytesIO()
     doc.save(out)
     return out.getvalue()
@@ -111,7 +146,9 @@ def docx_fields(source: bytes) -> list[str]:
     from docx import Document
     doc = Document(io.BytesIO(source))
     found: set[str] = set()
-    for p in _paragraphs(doc):
+    paras = [p for p in _paragraphs(doc) if p.runs]
+    _join_split_brackets(paras)
+    for p in paras:
         found.update(f for _, _, f in _spans("".join(r.text for r in p.runs)))
     return sorted(found)
 

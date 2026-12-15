@@ -616,3 +616,46 @@ def complete(system: str, user: str, max_tokens: int = 800) -> str:
         )
         return resp.choices[0].message.content or ""
     raise RuntimeError("No AI API key configured")
+
+
+def fill_placeholders(items: dict, data: dict) -> dict:
+    """Values for the placeholders the rules could not name, read from the person's and company's data only.
+
+    items: {key: {"placeholder": "[Madame / Monsieur]", "context": "…the sentence around it…"}}
+    Returns {key: value}; a placeholder whose value is not in the data is left out (it stays to be filled by hand).
+    The document text itself never goes through the model's pen: only these values are written in."""
+    import json
+    import re as _re
+    if not items:
+        return {}
+    known = {k: v for k, v in data.items() if v not in (None, "", [], {}) and not str(k).startswith("ai:")}
+    prompt = (
+        "You fill the blanks of an HR document for a Moroccan company. For each placeholder, give the exact text to "
+        "write in its place, using ONLY the data below. Rules: never invent anything (names, numbers, dates, missions, "
+        "durations, amounts); if the data does not contain the answer, return an empty string; signatures, initials "
+        "(paraphes), stamps and anything to be written by hand stay empty; keep the document's language (French); dates "
+        "as DD/MM/YYYY; return only a JSON object {key: value}, no comments.\n\n"
+        f"DATA:\n{json.dumps(known, ensure_ascii=False, default=str)}\n\n"
+        f"PLACEHOLDERS:\n{json.dumps(items, ensure_ascii=False)}"
+    )
+    text = ""
+    if settings.ANTHROPIC_API_KEY:
+        msg = get_client().messages.create(model="claude-sonnet-4-6", max_tokens=2000,
+                                           messages=[{"role": "user", "content": prompt}])
+        text = msg.content[0].text
+    elif settings.OPENAI_API_KEY:
+        from openai import OpenAI
+        base = settings.OPENAI_BASE_URL or None
+        if base and not base.rstrip("/").endswith("/v1"):
+            base = base.rstrip("/") + "/v1"
+        resp = OpenAI(api_key=settings.OPENAI_API_KEY, base_url=base, timeout=40).chat.completions.create(
+            model=settings.OPENAI_MODEL, max_tokens=2000, messages=[{"role": "user", "content": prompt}])
+        text = resp.choices[0].message.content or ""
+    else:
+        return {}
+    m = _re.search(r"\{.*\}", text, _re.S)
+    try:
+        out = json.loads(m.group(0)) if m else {}
+    except Exception:
+        return {}
+    return {k: str(v).strip() for k, v in out.items() if k in items and isinstance(v, (str, int, float)) and str(v).strip()}

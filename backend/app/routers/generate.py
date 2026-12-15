@@ -79,6 +79,17 @@ def build_context(emp: dict, extra: dict = None, company: Optional[dict] = None,
         "birth_date":       _fmt_date(emp.get("birth_date")),
         "notes":            emp.get("notes") or "",
     }
+    if emp.get("status") == "intern":
+        # an intern's period is the internship, not a work contract
+        start, end = _fmt_date(emp.get("internship_start")), _fmt_date(emp.get("internship_end"))
+        ctx["contract_start"] = start or ctx["contract_start"]
+        ctx["hire_date"] = start or ctx["hire_date"]
+        ctx["contract_end"] = end or ("" if not emp.get("contract_end") else ctx["contract_end"])
+        ctx["internship_end"] = end
+    custom = emp.get("custom_fields") if isinstance(emp.get("custom_fields"), dict) else {}
+    gender = str(emp.get("gender") or custom.get("gender") or custom.get("civilite") or custom.get("civility") or "").strip().lower()
+    ctx["civility"] = {"f": "Madame", "female": "Madame", "femme": "Madame", "madame": "Madame", "mme": "Madame",
+                       "m": "Monsieur", "male": "Monsieur", "homme": "Monsieur", "monsieur": "Monsieur", "mr": "Monsieur"}.get(gender, "")
     sig = ", ".join(x for x in (ctx["signatory_name"], ctx["signatory_title"]) if x)
     ids = " / ".join(f"{k} {co.get(v)}" for k, v in (("RC", "rc"), ("ICE", "ice"), ("IF", "if")) if co.get(v))
     ctx.update({
