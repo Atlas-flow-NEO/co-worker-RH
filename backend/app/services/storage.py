@@ -308,3 +308,15 @@ def retrieve_file(file_url: str) -> bytes:
         return response.content
     else:
         return read_local(file_url)
+
+
+def store_file(rel_path: str, data: bytes, content_type: str = "application/octet-stream") -> str:
+    """Write a file under UPLOAD_DIR and keep its durable copy. Returns the relative path."""
+    full = resolve_upload(rel_path)
+    if not full:
+        raise ValueError("invalid path")
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "wb") as f:
+        f.write(data)
+    durable_put(rel_path, data, content_type)
+    return rel_path

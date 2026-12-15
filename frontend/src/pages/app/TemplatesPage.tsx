@@ -97,7 +97,7 @@ export type TemplatesVals = {
   seed: () => void; seeding: boolean; openImport: () => void; addOpen: boolean; toggleAdd: () => void;
   company: string; companyInitials: string; companyAddress: string;
   previewOpen: boolean; closePreview: () => void;
-  pv: { fr: string; upper: string; cat: string; tint: string; color: string; langs: { t: string }[]; nvars: number; edit: () => void; remove: () => void; generate: string };
+  pv: { rich?: boolean; fr: string; upper: string; cat: string; tint: string; color: string; langs: { t: string }[]; nvars: number; edit: () => void; remove: () => void; generate: string };
   editorOpen: boolean; editorTitle: string; closeEditor: () => void; newTpl: () => void;
   eName: string; onEName: (e: ChangeEvent<HTMLInputElement>) => void;
   eNameEn: string; onENameEn: (e: ChangeEvent<HTMLInputElement>) => void;
@@ -282,6 +282,8 @@ export default function TemplatesPage() {
     company, companyInitials: initialsOf(company), companyAddress,
     previewOpen: !!previewing, closePreview: () => setPreview(null),
     pv: {
+      // a company document (Word / PDF import) is shown as written, without the Atam letterhead
+      rich: /<(?:img|p|div|table|h[1-6])\b/i.test(previewing?.body_template ?? ''),
       fr: previewing?.name_fr ?? '', upper: (previewing?.name_fr ?? '').toUpperCase(), cat: t(pvCat[0]), tint: pvCat[1], color: pvCat[2],
       langs: previewing ? langsOf(previewing) : [], nvars: varsIn(previewing?.body_template ?? '').length,
       edit: () => previewing && openEditor(previewing), remove: () => previewing && remove(previewing), generate: generateLink(previewing?.id ?? ''),

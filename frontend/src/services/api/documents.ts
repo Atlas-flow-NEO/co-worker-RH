@@ -10,7 +10,7 @@ export type GeneratedDoc = {
 export const generateDocument = (body: {
   employee_id: string; template_id: string;
   language?: string; use_ai_enhancement?: boolean; extra_variables?: Record<string, string>;
-}) => api.post<{ document: GeneratedDoc; content: string; ai_enhanced: boolean }>('/documents/generate', body).then(r => r.data);
+}) => api.post<{ document: GeneratedDoc; content: string; ai_enhanced: boolean; has_file?: boolean }>('/documents/generate', body, { timeout: 120000 }).then(r => r.data);
 
 export const listDocuments = (params?: Record<string, string | number>) =>
   api.get<{ data: GeneratedDoc[]; count: number }>('/documents', { params }).then(r => r.data);
@@ -88,6 +88,14 @@ export async function printDocument(docId: string, title = 'Document'): Promise<
   }
   const data = await res.json();
   _openPrintWindow(data.content ?? '', title);
+}
+
+/** The generated PDF as an object URL, for an on-screen preview (revoke it when done). */
+export async function pdfPreviewUrl(docId: string): Promise<string> {
+  const token = localStorage.getItem('wedy_token');
+  const res = await fetch(getPdfUrl(docId), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new Error(`Erreur ${res.status}`);
+  return URL.createObjectURL(await res.blob());
 }
 
 /** Authenticated file download — fetches with Bearer token, triggers browser save-dialog. */

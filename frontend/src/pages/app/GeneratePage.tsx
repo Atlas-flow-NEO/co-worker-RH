@@ -1,7 +1,7 @@
 // Redesigned from design_handoff_wedy/design/Wedy Generate.dc.html.
 // Reuses the existing real wiring (listEmployees/listInterns/listTemplates/generateDocument/downloadDoc)
 // from the pre-redesign page; only the UI layer changed to the new 4-step wizard + styled paper result.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { RV } from '@/components/motion';
 import {
-  listEmployees, listInterns, listTemplates, generateDocument, downloadDoc, sendForSignature,
+  listEmployees, listInterns, listTemplates, generateDocument, downloadDoc, pdfPreviewUrl, sendForSignature,
   getApiError, type Employee, type Template,
 } from '@/services/api';
 import { Spinner } from '@/components/ui';
@@ -100,7 +100,8 @@ export default function GeneratePage() {
   const [useAI, setUseAI] = useState(false);
   // Default: the document language chosen in Settings (other languages than French go through Atam AI).
   const language = !useAI ? 'fr' : pickedLang ?? settingsData?.docs?.lang ?? 'fr';
-  const [result, setResult] = useState<{ id: string; content: string; document_type: string; byAi: boolean; lang: string } | null>(null);
+  const [result, setResult] = useState<{ id: string; content: string; document_type: string; byAi: boolean; lang: string; hasFile?: boolean } | null>(null);
+  const [pdfUrl, setPdfUrl] = useState('');
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState('');
   const [modified, setModified] = useState(false);
@@ -121,7 +122,7 @@ export default function GeneratePage() {
   const genMut = useMutation({
     mutationFn: () => generateDocument({ employee_id: employeeId, template_id: templateId, language, use_ai_enhancement: useAI, extra_variables: extraVars }),
     onSuccess: data => {
-      setResult({ id: data.document.id, content: data.content, document_type: data.document.document_type, byAi: data.ai_enhanced, lang: language });
+      setResult({ id: data.document.id, content: data.content, document_type: data.document.document_type, byAi: data.ai_enhanced, lang: language, hasFile: !!data.has_file });
       setBody(data.content);
       editorStartRef.current = data.content;
       setEditing(false); setModified(false); setStep(3);
@@ -129,6 +130,15 @@ export default function GeneratePage() {
     },
     onError: (e: unknown) => toast.error(getApiError(e, t('gen_err'))),
   });
+
+  // Word templates: show the real PDF, exactly as it will be downloaded
+  useEffect(() => {
+    if (!result?.hasFile) return;
+    let url = '';
+    let alive = true;
+    pdfPreviewUrl(result.id).then(u => { url = u; if (alive) setPdfUrl(u); else URL.revokeObjectURL(u); }).catch(() => {});
+    return () => { alive = false; setPdfUrl(''); if (url) URL.revokeObjectURL(url); };
+  }, [result?.id, result?.hasFile]);
 
   const templateVars = tpl ? extractVars(tpl.body_template) : [];
   const vars = templateVars.map(v => {
@@ -389,7 +399,13 @@ export default function GeneratePage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
             {/* ── Paper ── */}
             <RV variant="up" delay={80} style={{ flex: '2 1 520px', minWidth: 0, padding: 22, borderRadius: 22, background: '#e9eef0' }}>
-              {isRichHtml ? (
+              {result.hasFile ? (
+                <div style={{ maxWidth: 760, margin: '0 auto', borderRadius: 6, overflow: 'hidden', boxShadow: '0 30px 60px -30px rgba(10,28,36,.4), 0 0 0 1px #e2e8eb', background: '#ffffff' }}>
+                  {pdfUrl
+                    ? <iframe src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`} title={result.document_type} style={{ display: 'block', width: '100%', height: 980, border: 'none' }} />
+                    : <div style={{ height: 420, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Spinner size={22} /></div>}
+                </div>
+              ) : isRichHtml ? (
                 // Pre-styled template (e.g. imported from a scanned PDF): render the backend's HTML as-is,
                 // in a scrollable frame, instead of forcing it into the plain-text letterhead below.
                 <div style={{ maxWidth: 760, margin: '0 auto', overflow: 'auto', borderRadius: 6, boxShadow: '0 30px 60px -30px rgba(10,28,36,.4), 0 0 0 1px #e2e8eb' }}>
@@ -455,9 +471,11 @@ export default function GeneratePage() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, paddingTop: 10, borderTop: '1px solid #eef2f4', fontSize: 12.5, color: '#0f6f49' }}><History size={14} />{t('gen_added_history')}</div>
               </div>
+              {!result.hasFile && (
               <button type="button" onClick={() => { if (editing) { setModified(body !== editorStartRef.current); } setEditing(s => !s); }} className="gen-btn-edit" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, height: 42, borderRadius: 12, border: '1px solid #d6dfe3', background: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, color: '#0a1c24', cursor: 'pointer' }}>
                 {editing ? <Check size={15} /> : <Pencil size={15} />}{editing ? t('gen_edit_done') : t('gen_edit_text')}
               </button>
+              )}
               {modified && <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: '#8a5207' }}><Pencil size={13} />{t('gen_modified')}</span>}
               <button type="button" onClick={restart} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, height: 42, border: 'none', borderRadius: 12, background: 'linear-gradient(135deg,#0e6f84,#16b6c8)', color: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
                 <Plus size={15} strokeWidth={2.2} />{t('gen_new_doc_btn')}

@@ -171,13 +171,15 @@ export function TemplatesView({ v, edRef, pvRef }: { v: TemplatesVals; edRef: Re
             </button>
           </div>
           <div style={{ flex: '1', overflowY: 'auto', padding: '22px', background: '#eef2f4' }}>
-            <div style={{ background: '#ffffff', borderRadius: '6px', padding: '36px 44px', boxShadow: '0 20px 40px -26px rgba(10,28,36,.4)' }}>
+            <div style={{ background: '#ffffff', borderRadius: '6px', padding: v.pv.rich ? '0' : '36px 44px', overflow: 'hidden', boxShadow: '0 20px 40px -26px rgba(10,28,36,.4)' }}>
+              {!v.pv.rich && (<>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span style={{ width: '36px', height: '36px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#06141a,#0e6f84)', color: '#ffffff', fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '800', fontSize: '13px' }}>{v.companyInitials}</span>
                 <span style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '14px' }}>{v.company}</span>
               </div>
               <div style={{ height: '2px', background: 'linear-gradient(90deg,#0e6f84,#16b6c8)', marginTop: '12px' }} />
               <div style={{ margin: '26px 0 18px', textAlign: 'center', fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '18px', letterSpacing: '.1em' }}>{v.pv.upper}</div>
+              </>)}
               <div ref={pvRef} style={{ fontFamily: 'Georgia,\'Times New Roman\',serif', fontSize: '14.5px', lineHeight: '1.85', color: '#1d2a30' }} />
             </div>
           </div>

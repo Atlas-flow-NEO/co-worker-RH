@@ -79,14 +79,23 @@ def build_context(emp: dict, extra: dict = None, company: Optional[dict] = None,
         "birth_date":       _fmt_date(emp.get("birth_date")),
         "notes":            emp.get("notes") or "",
     }
+    sig = ", ".join(x for x in (ctx["signatory_name"], ctx["signatory_title"]) if x)
+    ids = " / ".join(f"{k} {co.get(v)}" for k, v in (("RC", "rc"), ("ICE", "ice"), ("IF", "if")) if co.get(v))
+    ctx.update({
+        "signatory_full": sig,
+        "company_ids": ids,
+        "phone_email": " / ".join(x for x in (ctx["phone"], ctx["email"]) if x),
+        "position_department": " / ".join(x for x in (ctx["position"], ctx["department"]) if x),
+    })
     sal = emp.get("salary")
     if sal is not None:
         try:
-            ctx["salary"] = f"{float(sal):,.2f} MAD"
+            ctx["salary"] = f"{float(sal):,.2f} MAD".replace(",", " ")
+            ctx["salary_amount"] = f"{float(sal):,.2f}".replace(",", " ")
         except Exception:
-            ctx["salary"] = str(sal)
+            ctx["salary"] = ctx["salary_amount"] = str(sal)
     else:
-        ctx["salary"] = ""
+        ctx["salary"] = ctx["salary_amount"] = ""
 
     if extra:
         ctx.update(extra)
@@ -133,9 +142,32 @@ def generate_doc(
     from app.services.template_blanks import fill_blanks
     content = render_template(fill_blanks(template.get("body_template", ""))[0], ctx)
 
-    # 4. Optional AI enhancement
+    # 3b. The company's own file (Word, or PDF converted to Word): filled in place, layout untouched
+    word: Optional[bytes] = None
+    pdf_from_word: Optional[bytes] = None
+    source_path = template.get("source_path") or ""
+    if source_path:
+        from app.services.storage import read_upload
+        source = read_upload(source_path)
+        if source is None:
+            raise HTTPException(status_code=409, detail="Le fichier d'origine de ce modèle est introuvable. Importez-le à nouveau.")
+        if payload.extra_variables:
+            ctx.update({k: v for k, v in payload.extra_variables.items() if v not in (None, "")})
+        if source_path.endswith(".pdf"):
+            from app.services.pdf_fill import fill_pdf
+            pdf_from_word = fill_pdf(source, ctx)
+            word = b""  # no Word copy for a PDF model
+        else:
+            from app.services.docx_fill import fill_docx, docx_to_pdf
+            word = fill_docx(source, ctx)
+            try:
+                pdf_from_word = docx_to_pdf(word)
+            except Exception as e:
+                print(f"[generate] Word → PDF failed: {e}")
+
+    # 4. Optional AI enhancement (never on the company's Word file: it would lose its layout)
     ai_enhanced = False
-    if payload.use_ai_enhancement:
+    if payload.use_ai_enhancement and word is None:
         try:
             from app.services.ai_service import enhance_document
             content = enhance_document(content, template.get("name_fr", "document"), payload.language)
@@ -153,9 +185,24 @@ def generate_doc(
     }
     try:
         ins = generated_document_repository.create_generated_document(supabase, doc_data)
-        doc = ins.data[0] if ins.data else doc_data
-    except Exception:
-        doc = {**doc_data, "id": "local", "created_at": str(date.today())}
+    except Exception as e:
+        # no fake id: a document that is not saved cannot be downloaded, so say it now
+        raise HTTPException(status_code=500, detail=f"Le document n'a pas pu être enregistré : {e}")
+    if not ins.data:
+        raise HTTPException(status_code=500, detail="Le document n'a pas pu être enregistré.")
+    doc = ins.data[0]
+    if word is not None:
+        from app.services.storage import store_file
+        base = f"generated/{doc['id']}"
+        if word:
+            store_file(base + ".docx", word, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        if pdf_from_word:
+            store_file(base + ".pdf", pdf_from_word, "application/pdf")
+        try:
+            supabase.table("generated_documents").update({"file_path": base}).eq("id", doc["id"]).execute()
+            doc["file_path"] = base
+        except Exception as e:
+            print(f"[generate] file_path not saved: {e}")
 
     # 6. Save as physical file in employee's folder (like uploaded files)
     try:
@@ -163,8 +210,8 @@ def generate_doc(
         from weasyprint import HTML
         from app.config import settings
         
-        # Convert HTML to PDF bytes
-        pdf_bytes = HTML(string=content).write_pdf()
+        # Convert HTML to PDF bytes (the Word file's own PDF when there is one)
+        pdf_bytes = pdf_from_word or HTML(string=content).write_pdf()
         
         # Determine paths
         safe_name = f"{uuid.uuid4().hex}.pdf"
@@ -200,7 +247,7 @@ def generate_doc(
 
     webhook_service.emit(supabase, "document.generated", {"document_id": (doc or {}).get("id"), "document": template.get("name_fr"),
                                                        "employee_id": payload.employee_id, "employee": employee.get("full_name"), "language": payload.language})
-    return {"document": doc, "content": content, "ai_enhanced": ai_enhanced}
+    return {"document": doc, "content": content, "ai_enhanced": ai_enhanced, "has_file": bool(doc.get("file_path"))}
 
 
 # ── DOCX download ─────────────────────────────────────────────────────────────
@@ -354,8 +401,10 @@ def download_docx(
     html     = doc.get("content", "")
     doc_type = doc.get("document_type", "document")
 
+    from app.services.storage import read_upload
+    data = read_upload(doc["file_path"] + ".docx") if doc.get("file_path") else None
     try:
-        data = _html_to_docx_bytes(html)
+        data = data or _html_to_docx_bytes(html)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur génération DOCX : {e}")
 
@@ -464,11 +513,25 @@ def download_pdf(
     )
 
     pdf_bytes: bytes | None = None
-    try:
-        import weasyprint
-        pdf_bytes = weasyprint.HTML(string=full_html).write_pdf()
-    except Exception:
-        pass
+    if doc.get("file_path"):
+        from app.services.storage import read_upload, store_file
+        pdf_bytes = read_upload(doc["file_path"] + ".pdf")
+        if not pdf_bytes:
+            word = read_upload(doc["file_path"] + ".docx")
+            if word:
+                from app.services.docx_fill import docx_to_pdf
+                try:
+                    pdf_bytes = docx_to_pdf(word)
+                    if pdf_bytes:
+                        store_file(doc["file_path"] + ".pdf", pdf_bytes, "application/pdf")
+                except Exception as e:
+                    print(f"[pdf] Word → PDF failed: {e}")
+    if not pdf_bytes:
+        try:
+            import weasyprint
+            pdf_bytes = weasyprint.HTML(string=full_html).write_pdf()
+        except Exception:
+            pass
 
     if not pdf_bytes:
         try:

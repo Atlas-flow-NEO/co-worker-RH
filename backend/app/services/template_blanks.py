@@ -14,7 +14,21 @@ BLANK = re.compile(r"_{3,}(?:[  ]*_+)*|(?:\.[  ]?){4,}|…{2,}(?:[  ]*…+)*"
 # (words just before the blank, field). Checked against the ~60 characters before it,
 # accents removed and lowercased; the first match wins, so put the specific phrases first.
 _RULES: list[tuple[str, str]] = [
-    (r"(?:cin|c\.i\.n\.?|carte d.identite nationale|piece d.identite)\s*(?:n°?|no|numero)?\s*:?$", "cin"),
+    # the employer (company settings)
+    (r"(?:denomination|raison sociale)[^.]{0,40}$", "company"),
+    (r"siege (?:social|est situe a)$", "company_address"),
+    (r"\brc\b[^.]{0,40}sous le n°$|\brc$|registre de commerce$", "company_rc"),
+    (r"\brc de$|immatriculee au rc de$", "company_city"),
+    (r"\bice$", "company_ice"),
+    (r"rc / ice / if$", "company_ids"),
+    (r"\bif$|identifiant fiscal$", "company_if"),
+    (r"affiliation a la cnss$|cnss de l.employeur$", "company_cnss"),
+    (r"representee? par / qualite$", "signatory_full"),
+    (r"representee? par$", "signatory_name"),
+    (r"representee? par [^.]{0,60}en (?:sa )?qualite de$", "signatory_title"),
+    (r"nom et qualite$", "signatory_full"),
+    # the person
+    (r"(?:cin|c\.i\.n\.?|carte d.identite nationale|piece d.identite)(?: ou piece d.identite)?\s*(?:n°?|no|numero)?\s*:?$", "cin"),
     (r"\bnee?(?:\s*\(e\))?\s+le$", "birth_date"),
     (r"\bnee?(?:\s*\(e\))?\s+a$", "birth_place"),
     (r"matricule\s*(?:n°?)?$", "matricule"),
@@ -23,20 +37,53 @@ _RULES: list[tuple[str, str]] = [
     (r"agissant en (?:sa )?qualite de$", "signatory_title"),
     (r"\b(?:m\.?|mr\.?|monsieur|mme\.?|madame|mlle\.?)(?:\s*/\s*(?:m\.?|mr\.?|monsieur|mme\.?|madame|mlle\.?))*$", "full_name"),
     (r"(?:nom (?:et )?prenoms?|prenoms? et nom|nom complet|le nomme|la nommee|l.interesse(?:\s*\(e\))?)$", "full_name"),
+    (r"telephone et (?:adresse )?e-?mail$", "phone_email"),
+    (r"telephone$", "phone"),
+    (r"(?:adresse )?e-?mail$", "email"),
+    (r"intitule (?:du poste )?(?:/|et) service$", "position_department"),
     (r"(?:fonctions? de|poste de|en (?:sa )?qualite de|occupe|emploi de|fonction|poste|intitule du poste)$", "position"),
+    (r"responsable hierarchique$", "manager"),
     (r"(?:departement|service|direction)$", "department"),
     (r"(?:contrat(?: de travail)?(?: a duree \w+)? de type|type de contrat|nature du contrat)$", "contract_type"),
+    (r"(?:prend effet le|date de debut|date de prise de fonctions?|date d.effet)$", "contract_start"),
+    (r"(?:prend fin le|date de fin|date d.echeance)$", "contract_end"),
     (r"(?:depuis le|a compter du|a partir du|embauchee?(?:\s*\(e\))? le|date d.embauche|date d.entree)$", "hire_date"),
+    (r"salaire[^.]{0,50}(?:fixe a|est de|brut \(mad\)|net \(mad\))$", "salary_amount"),
     (r"(?:salaire|remuneration)[^.]{0,40}(?:de|:)$", "salary"),
     (r"(?:demeurant|domiciliee?(?:\s*\(e\))?|residant|habitant)(?: a| au)?$|adresse$", "address"),
     (r"nationalite$", "nationality"),
     (r"(?:fait|etabli|etablie|delivre|delivree)\s+a$", "company_city"),
     (r"(?:,|^)\s*le$|\bdate$", "today"),
-    (r"(?:ref(?:erence)?\.?|n°)\s*(?:n°|no)?$", "reference"),
+    (r"(?:ref(?:erence)?\.?|n°)\s*(?:n°|no)?$|reference (?:du contrat|rh)$", "reference"),
     (r"\bdu$", "hire_date"),
     (r"(?:jusqu.au|\bau)$", "contract_end"),
 ]
+
+# What a bracketed placeholder says when the words before it do not tell: « [Nom et prénom] ».
+BRACKET = re.compile(r"\[([^\[\]\n]{2,90})\]")
+_LABELS: list[tuple[str, str]] = [
+    (r"^(?:nom et prenoms?|prenoms? et nom|nom complet)", "full_name"),
+    (r"^intitule du poste", "position"),
+    (r"^date de debut", "contract_start"),
+    (r"^date de fin", "contract_end"),
+    (r"^date de signature", "today"),
+    (r"^reference", "reference"),
+    (r"^cin", "cin"),
+]
 _COMPILED = [(re.compile(p), f) for p, f in _RULES]
+_LABELS_C = [(re.compile(p), f) for p, f in _LABELS]
+
+
+def field_for_bracket(before: str, label: str) -> str | None:
+    """Field of « [label] »: from the words before it, else from the label itself."""
+    f = field_for(before)
+    if f:
+        return f
+    lab = _plain(label).strip()
+    for rx, field in _LABELS_C:
+        if rx.search(lab):
+            return field
+    return None
 
 
 def _plain(s: str) -> str:

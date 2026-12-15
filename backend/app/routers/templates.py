@@ -411,6 +411,32 @@ async def import_template_from_file(
     # Only add target_type if it's explicitly provided and we want to try saving it
     if target_type:
         data["target_type"] = target_type if target_type in ("employee", "intern", "both") else "employee"
+    if ext == "pdf":
+        # a PDF becomes a Word file when the converter is there (the text can then reflow), else it is filled in place
+        from app.services.storage import store_file
+        converted = None
+        try:
+            from app.services.docx_fill import pdf_to_docx
+            converted = pdf_to_docx(content)
+        except Exception as e:
+            print(f"[templates] PDF → Word unavailable: {e}")
+        if converted:
+            from app.services.docx_fill import docx_fields
+            data["source_path"] = store_file(f"templates/{code}.docx", converted, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+            data["variables"] = sorted(set(variables) | set(docx_fields(converted)))
+        else:
+            from app.services.pdf_fill import pdf_fields
+            data["source_path"] = store_file(f"templates/{code}.pdf", content, "application/pdf")
+            data["variables"] = sorted(set(variables) | set(pdf_fields(content)))
+    if ext == "docx":
+        # keep the company's Word file as it is: documents are generated from it, not from the HTML copy
+        from app.services.storage import store_file
+        from app.services.docx_fill import docx_fields
+        data["source_path"] = store_file(f"templates/{code}.docx", content, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        try:
+            data["variables"] = sorted(set(variables) | set(docx_fields(content)))
+        except Exception:
+            pass
 
     try:
         result = template_repository.create_template(db, data)
