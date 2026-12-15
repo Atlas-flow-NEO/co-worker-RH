@@ -4,7 +4,7 @@ export type Template = {
   target_type?: 'employee' | 'intern' | 'both';
   id: string; name_fr: string; name_ar?: string; name_en?: string;
   category: string; description?: string; is_active: boolean;
-  body_template?: string; created_at?: string;
+  body_template?: string; created_at?: string; variables?: string[]; source_path?: string | null;
 };
 
 export const listTemplates = (params?: Record<string, string | boolean>) =>

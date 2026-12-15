@@ -320,8 +320,35 @@ async def list_templates(
     return {"data": [_with_fields(t) for t in result.data], "count": len(result.data)}
 
 
+_FIELDS_CACHE: dict[str, list[str]] = {}
+
+
+def _source_fields(path: str) -> list[str]:
+    """Fields the original Word / PDF file asks for, read again with today's rules (cached per file)."""
+    if path not in _FIELDS_CACHE:
+        from app.services.storage import read_upload
+        data = read_upload(path)
+        found: list[str] = []
+        try:
+            if data and path.endswith(".docx"):
+                from app.services.docx_fill import docx_fields
+                found = docx_fields(data)
+            elif data and path.endswith(".pdf"):
+                from app.services.pdf_fill import pdf_fields
+                found = pdf_fields(data)
+        except Exception:
+            found = []
+        _FIELDS_CACHE[path] = found
+    return _FIELDS_CACHE[path]
+
+
 def _with_fields(t: dict) -> dict:
     """Templates imported before blanks were recognised: link their « ____ » to fields when read."""
+    if t.get("source_path"):
+        # the original file decides: a field added to the rules after the import is asked for too
+        extra = _source_fields(t["source_path"])
+        if extra:
+            t = {**t, "variables": sorted(set(t.get("variables") or []) | set(extra))}
     from app.services.template_blanks import fill_blanks
     body, used = fill_blanks(t.get("body_template") or "")
     if used:

@@ -41,6 +41,10 @@ const VAR_LABEL_KEYS: Record<string, TKey> = {
   contract_type: 'contract_type_label', hire_date: 'hire_date_label', contract_start: 'contract_start_label',
   contract_end: 'contract_end_label', internship_start: 'intern_start', internship_end: 'intern_end',
   salary: 'salary_label', today: 'gen_today_label', company: 'company',
+  civility: 'gen_v_civility', signatory_name: 'gen_v_signatory_name', signatory_title: 'gen_v_signatory_title', signatory_full: 'gen_v_signatory_name',
+  reference: 'gen_v_reference', salary_amount: 'salary_label', phone_email: 'gen_v_phone_email', position_department: 'position_label',
+  company_address: 'gen_v_company_address', company_city: 'city', company_rc: 'gen_v_company_rc', company_ice: 'gen_v_company_ice',
+  company_if: 'gen_v_company_if', company_cnss: 'gen_v_company_cnss', company_ids: 'gen_v_company_ids',
 };
 const LANGS = [
   { k: 'fr', label: 'Français' }, { k: 'ar', label: 'العربية' }, { k: 'en', label: 'English' },
@@ -72,6 +76,11 @@ const resolveVar = (name: string, emp: Employee, co: CompanyProfile, signer = ''
     contract_start: () => fmt(emp.status === 'intern' ? emp.internship_start || emp.contract_start : emp.contract_start || emp.hire_date),
     contract_end: () => (emp.status === 'intern' ? fmt(emp.internship_end || emp.contract_end) : emp.contract_end ? fmt(emp.contract_end) : ''),
     civility: () => '',
+    salary_amount: () => (emp.salary ? Number(emp.salary).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''),
+    phone_email: () => [emp.phone, emp.email].filter(Boolean).join(' / '),
+    position_department: () => [emp.position, emp.department].filter(Boolean).join(' / '),
+    company_ids: () => [co.rc && `RC ${co.rc}`, co.ice && `ICE ${co.ice}`, co.if && `IF ${co.if}`].filter(Boolean).join(' / '),
+    signatory_full: () => [(co as CompanyProfile & { signatory_name?: string }).signatory_name || signer, (co as CompanyProfile & { signatory_title?: string }).signatory_title || 'Responsable des Ressources Humaines'].filter(Boolean).join(', '),
     internship_start: () => fmt(emp.internship_start), internship_end: () => (emp.internship_end ? fmt(emp.internship_end) : ''),
     salary: () => (emp.salary ? `${Number(emp.salary).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD` : ''), today: () => ddmmyyyy(new Date()), company: () => co.name || '',
     company_address: () => co.address || '', company_city: () => co.city || '', company_phone: () => co.phone || '', company_email: () => co.email || '',
@@ -143,7 +152,8 @@ export default function GeneratePage() {
     return () => { alive = false; setPdfUrl(''); if (url) URL.revokeObjectURL(url); };
   }, [result?.id, result?.hasFile]);
 
-  const templateVars = tpl ? extractVars(tpl.body_template) : [];
+  // the fields of the HTML copy and those read from the original Word / PDF file
+  const templateVars = tpl ? [...new Set([...extractVars(tpl.body_template), ...(tpl.variables ?? [])])] : [];
   const vars = templateVars.map(v => {
     const auto = person ? resolveVar(v, person, co.company, me?.full_name ?? '') : '';
     const value = extraVars[v] ?? auto;
@@ -324,7 +334,13 @@ export default function GeneratePage() {
                 <RV key={v.name} variant="up" delay={i * 40} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 12, border: `1px solid ${v.missing ? 'rgba(230,169,72,.45)' : '#eef2f4'}`, background: v.missing ? '#fffaf1' : '#ffffff', flexWrap: 'wrap' }}>
                   <code style={{ fontFamily: "'Geist Mono',monospace", fontSize: 11.5, fontWeight: 600, padding: '3px 7px', borderRadius: 7, background: '#e4f2f4', color: '#0b5f72', whiteSpace: 'nowrap' }}>{`{{${v.name}}}`}</code>
                   <span style={{ width: 150, fontSize: 12.5, color: '#52646d' }}>{t(VAR_LABEL_KEYS[v.name] ?? 'gen_var_other')}</span>
-                  <input value={v.value} onChange={e => setExtraVars(s => ({ ...s, [v.name]: e.target.value }))} placeholder={t('gen_to_fill')} className="gen-input" style={{ flex: 1, minWidth: 160, height: 36, padding: '0 10px', borderRadius: 9, border: `1px solid ${v.missing ? 'rgba(230,169,72,.7)' : '#d6dfe3'}`, background: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, color: '#0a1c24', outline: 'none' }} />
+                  {v.name === 'civility' ? (
+                    <select value={v.value} onChange={e => setExtraVars(s => ({ ...s, civility: e.target.value }))} className="gen-input" style={{ flex: 1, minWidth: 160, height: 36, padding: '0 10px', borderRadius: 10, border: '1px solid #d6dfe3', fontFamily: 'inherit', fontSize: 13.5 }}>
+                      <option value="">{t('gen_to_fill')}</option><option value="Madame">Madame</option><option value="Monsieur">Monsieur</option>
+                    </select>
+                  ) : (
+                    <input value={v.value} onChange={e => setExtraVars(s => ({ ...s, [v.name]: e.target.value }))} placeholder={t('gen_to_fill')} className="gen-input" style={{ flex: 1, minWidth: 160, height: 36, padding: '0 10px', borderRadius: 9, border: `1px solid ${v.missing ? 'rgba(230,169,72,.7)' : '#d6dfe3'}`, background: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, color: '#0a1c24', outline: 'none' }} />
+                  )}
                   {v.auto ? <CircleCheck size={16} color="#16a06b" /> : v.missing ? <CircleAlert size={16} color="#df9326" /> : null}
                 </RV>
               ))}
