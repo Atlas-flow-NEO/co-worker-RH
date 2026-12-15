@@ -194,3 +194,75 @@ def pdf_to_docx(data: bytes) -> bytes | None:
             cv.close()
         with open(dst, "rb") as f:
             return f.read()
+
+
+def _editable(doc) -> list:
+    """Paragraphs a person can edit after generation: body and tables, in reading order (not header / footer)."""
+    def walk(container):
+        for p in container.paragraphs:
+            yield p
+        for t in getattr(container, "tables", []):
+            seen = set()
+            for row in t.rows:
+                for cell in row.cells:
+                    if id(cell._tc) in seen:   # merged cells come back several times
+                        continue
+                    seen.add(id(cell._tc))
+                    yield from walk(cell)
+    return [p for p in walk(doc) if p.runs]
+
+
+def docx_paragraphs(data: bytes) -> list[str]:
+    from docx import Document
+    return ["".join(r.text for r in p.runs) for p in _editable(Document(io.BytesIO(data)))]
+
+
+def _insert_at(runs, at: int, text: str) -> None:
+    """Insert text at a position, in the run that ends there (so it takes the formatting of what precedes it)."""
+    pos = 0
+    for r in runs:
+        if pos <= at <= pos + len(r.text):
+            k = at - pos
+            r.text = r.text[:k] + text + r.text[k:]
+            return
+        pos += len(r.text)
+    if runs:
+        runs[-1].text += text
+
+
+def _apply_diff(runs, old: str, new: str) -> None:
+    """Turn old into new word by word, from the end so positions stay valid."""
+    import difflib
+    tok = lambda s: re.findall(r"\s+|\w+|[^\w\s]", s)
+    a, b = tok(old), tok(new)
+    starts_a = [0]
+    for t in a:
+        starts_a.append(starts_a[-1] + len(t))
+    ops = difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes()
+    for op, i1, i2, j1, j2 in reversed(ops):
+        if op == "equal":
+            continue
+        text = "".join(b[j1:j2])
+        if op == "insert":
+            _insert_at(runs, starts_a[i1], text)
+        else:  # replace / delete
+            _replace_span(runs, starts_a[i1], starts_a[i2], text)
+
+
+def edit_docx(data: bytes, changes: dict[int, str]) -> bytes:
+    """Replace the text of some paragraphs. Only the part that changed is rewritten, inside the runs that
+    held it, so the bold words, fonts and spacing around it stay as they were."""
+    from docx import Document
+    doc = Document(io.BytesIO(data))
+    paras = _editable(doc)
+    for i, new in changes.items():
+        if not 0 <= i < len(paras):
+            continue
+        p = paras[i]
+        old = "".join(r.text for r in p.runs)
+        if new == old:
+            continue
+        _apply_diff(p.runs, old, new)
+    out = io.BytesIO()
+    doc.save(out)
+    return out.getvalue()

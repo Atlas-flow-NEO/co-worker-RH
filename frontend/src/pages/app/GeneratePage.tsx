@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { RV } from '@/components/motion';
 import {
-  listEmployees, listInterns, listTemplates, generateDocument, downloadDoc, pdfPreviewUrl, sendForSignature,
+  listEmployees, listInterns, listTemplates, generateDocument, downloadDoc, pdfPreviewUrl, getDocText, saveDocText, sendForSignature,
   getApiError, type Employee, type Template,
 } from '@/services/api';
 import { Spinner } from '@/components/ui';
@@ -114,6 +114,10 @@ export default function GeneratePage() {
   const language = !useAI ? 'fr' : pickedLang ?? settingsData?.docs?.lang ?? 'fr';
   const [result, setResult] = useState<{ id: string; content: string; document_type: string; byAi: boolean; lang: string; hasFile?: boolean } | null>(null);
   const [pdfUrl, setPdfUrl] = useState('');
+  const [pdfVersion, setPdfVersion] = useState(0);
+  const [wordParas, setWordParas] = useState<string[]>([]);
+  const [wordEdits, setWordEdits] = useState<Record<number, string>>({});
+  const [savingWord, setSavingWord] = useState(false);
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState('');
   const [modified, setModified] = useState(false);
@@ -150,9 +154,26 @@ export default function GeneratePage() {
     let alive = true;
     pdfPreviewUrl(result.id).then(u => { url = u; if (alive) setPdfUrl(u); else URL.revokeObjectURL(u); }).catch(() => {});
     return () => { alive = false; setPdfUrl(''); if (url) URL.revokeObjectURL(url); };
-  }, [result?.id, result?.hasFile]);
+  }, [result?.id, result?.hasFile, pdfVersion]);
 
   // the fields of the HTML copy and those read from the original Word / PDF file
+  const openWordEditor = async () => {
+    if (!result) return;
+    try { setWordParas(await getDocText(result.id)); setWordEdits({}); setEditing(true); }
+    catch (e: unknown) { toast.error(getApiError(e, t('gen_err'))); }
+  };
+  const saveWordEdits = async () => {
+    if (!result) return;
+    if (!Object.keys(wordEdits).length) { setEditing(false); return; }
+    setSavingWord(true);
+    try {
+      setWordParas(await saveDocText(result.id, wordEdits));
+      setWordEdits({}); setEditing(false); setModified(true); setPdfVersion(v => v + 1);
+      toast.success(t('gen_word_saved'));
+    } catch (e: unknown) { toast.error(getApiError(e, t('gen_err'))); }
+    finally { setSavingWord(false); }
+  };
+
   const templateVars = tpl ? [...new Set([...extractVars(tpl.body_template), ...(tpl.variables ?? [])])] : [];
   const vars = templateVars.map(v => {
     const auto = person ? resolveVar(v, person, co.company, me?.full_name ?? '') : '';
@@ -418,7 +439,22 @@ export default function GeneratePage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
             {/* ── Paper ── */}
             <RV variant="up" delay={80} style={{ flex: '2 1 520px', minWidth: 0, padding: 22, borderRadius: 22, background: '#e9eef0' }}>
-              {result.hasFile ? (
+              {result.hasFile && editing ? (
+                <div style={{ maxWidth: 760, margin: '0 auto', padding: '22px 24px', borderRadius: 6, background: '#ffffff', boxShadow: '0 30px 60px -30px rgba(10,28,36,.4), 0 0 0 1px #e2e8eb', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ fontSize: 12.5, color: '#52646d', marginBottom: 6 }}>{t('gen_word_edit_hint')}</div>
+                  {wordParas.map((text, i) => text.trim() ? (
+                    <textarea key={i} value={wordEdits[i] ?? text} onChange={e => { const v = e.target.value; setWordEdits(w => ({ ...w, [i]: v })); }}
+                      rows={Math.max(1, Math.ceil(text.length / 90))}
+                      style={{ width: '100%', resize: 'vertical', padding: '8px 10px', borderRadius: 8, border: `1.5px ${wordEdits[i] !== undefined && wordEdits[i] !== text ? 'solid #16b6c8' : 'dashed #c9dde1'}`, background: '#fbfefe', fontFamily: "Georgia,'Times New Roman',serif", fontSize: 14, lineHeight: 1.6, color: '#1d2a30', outline: 'none' }} />
+                  ) : null)}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+                    <button type="button" onClick={() => { setEditing(false); setWordEdits({}); }} style={{ height: 38, padding: '0 14px', borderRadius: 10, border: '1px solid #d6dfe3', background: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>{t('cancel')}</button>
+                    <button type="button" onClick={saveWordEdits} disabled={savingWord} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 38, padding: '0 16px', border: 'none', borderRadius: 10, background: 'linear-gradient(135deg,#0e6f84,#16b6c8)', color: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+                      {savingWord ? <Spinner size={14} /> : <Check size={15} />}{t('gen_word_save')}
+                    </button>
+                  </div>
+                </div>
+              ) : result.hasFile ? (
                 <div style={{ maxWidth: 760, margin: '0 auto', borderRadius: 6, overflow: 'hidden', boxShadow: '0 30px 60px -30px rgba(10,28,36,.4), 0 0 0 1px #e2e8eb', background: '#ffffff' }}>
                   {pdfUrl
                     ? <iframe src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`} title={result.document_type} style={{ display: 'block', width: '100%', height: 980, border: 'none' }} />
@@ -490,11 +526,9 @@ export default function GeneratePage() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, paddingTop: 10, borderTop: '1px solid #eef2f4', fontSize: 12.5, color: '#0f6f49' }}><History size={14} />{t('gen_added_history')}</div>
               </div>
-              {!result.hasFile && (
-              <button type="button" onClick={() => { if (editing) { setModified(body !== editorStartRef.current); } setEditing(s => !s); }} className="gen-btn-edit" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, height: 42, borderRadius: 12, border: '1px solid #d6dfe3', background: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, color: '#0a1c24', cursor: 'pointer' }}>
+              <button type="button" onClick={() => { if (result.hasFile) { if (editing) void saveWordEdits(); else void openWordEditor(); return; } if (editing) { setModified(body !== editorStartRef.current); } setEditing(s => !s); }} className="gen-btn-edit" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, height: 42, borderRadius: 12, border: '1px solid #d6dfe3', background: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, color: '#0a1c24', cursor: 'pointer' }}>
                 {editing ? <Check size={15} /> : <Pencil size={15} />}{editing ? t('gen_edit_done') : t('gen_edit_text')}
               </button>
-              )}
               {modified && <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: '#8a5207' }}><Pencil size={13} />{t('gen_modified')}</span>}
               <button type="button" onClick={restart} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, height: 42, border: 'none', borderRadius: 12, background: 'linear-gradient(135deg,#0e6f84,#16b6c8)', color: '#ffffff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
                 <Plus size={15} strokeWidth={2.2} />{t('gen_new_doc_btn')}

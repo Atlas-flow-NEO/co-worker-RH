@@ -3949,4 +3949,7 @@ export const ar = {
     gen_v_company_if: 'التعريف الضريبي',
     gen_v_company_cnss: 'CNSS (المشغّل)',
     gen_v_company_ids: 'RC / ICE / IF',
+    gen_word_edit_hint: 'عدّل نص الوثيقة. تُستبدل الكلمات المعدّلة فقط، ويُحافظ على تنسيق النموذج وتخطيطه.',
+    gen_word_save: 'حفظ وإعادة إنشاء PDF',
+    gen_word_saved: 'تم تعديل الوثيقة وإعادة إنشاء PDF',
 } as const;

@@ -3949,4 +3949,7 @@ export const en = {
     gen_v_company_if: 'Tax ID (IF)',
     gen_v_company_cnss: 'CNSS (employer)',
     gen_v_company_ids: 'RC / ICE / IF',
+    gen_word_edit_hint: "Edit the document text. Only the words you change are replaced: the template's formatting and layout are kept.",
+    gen_word_save: 'Save and rebuild the PDF',
+    gen_word_saved: 'Document updated, PDF rebuilt',
 } as const;

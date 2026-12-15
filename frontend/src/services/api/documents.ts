@@ -90,6 +90,14 @@ export async function printDocument(docId: string, title = 'Document'): Promise<
   _openPrintWindow(data.content ?? '', title);
 }
 
+/** Paragraphs of a document generated from a Word file (to edit them after generation). */
+export const getDocText = (docId: string) =>
+  api.get<{ paragraphs: string[] }>(`/documents/generate/${docId}/text`).then(r => r.data.paragraphs);
+
+/** Save edited paragraphs ({index: text}); the server rewrites the Word file and its PDF. */
+export const saveDocText = (docId: string, paragraphs: Record<number, string>) =>
+  api.put<{ paragraphs: string[] }>(`/documents/generate/${docId}/text`, { paragraphs }, { timeout: 120000 }).then(r => r.data.paragraphs);
+
 /** The generated PDF as an object URL, for an on-screen preview (revoke it when done). */
 export async function pdfPreviewUrl(docId: string): Promise<string> {
   const token = localStorage.getItem('wedy_token');

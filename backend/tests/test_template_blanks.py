@@ -132,6 +132,22 @@ def test_bracket_cut_over_two_lines_and_intern_dates():
     ]
 
 
+def test_editing_a_generated_word_file_keeps_the_formatting_around():
+    from docx import Document
+    from app.services.docx_fill import docx_paragraphs, edit_docx
+    doc = Document()
+    p = doc.add_paragraph()
+    p.add_run("Monsieur TAIMOUR Abdellah").bold = True
+    p.add_run(", titulaire de la CIN n° BK1, en qualité de stagiaire.")
+    buf = io.BytesIO()
+    doc.save(buf)
+    assert docx_paragraphs(buf.getvalue()) == ["Monsieur TAIMOUR Abdellah, titulaire de la CIN n° BK1, en qualité de stagiaire."]
+    out = Document(io.BytesIO(edit_docx(buf.getvalue(), {0: "Monsieur TAIMOUR Abdellah, titulaire de la CIN n° BK1, en qualité de développeur web."})))
+    runs = out.paragraphs[0].runs
+    assert runs[0].text == "Monsieur TAIMOUR Abdellah" and runs[0].bold
+    assert runs[1].text == ", titulaire de la CIN n° BK1, en qualité de développeur web."
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

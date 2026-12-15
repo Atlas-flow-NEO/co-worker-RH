@@ -556,3 +556,47 @@ def download_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{fname}"'},
     )
+
+
+# ── Edit the text of a document generated from a Word file ────────────────────
+
+class TextEdit(BaseModel):
+    paragraphs: dict[int, str]
+
+
+def _word_of(supabase: Client, doc_id: str) -> tuple[dict, bytes]:
+    res = generated_document_repository.get_generated_document(supabase, doc_id)
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Document introuvable")
+    from app.services.storage import read_upload
+    word = read_upload(res.data["file_path"] + ".docx") if res.data.get("file_path") else None
+    if not word:
+        raise HTTPException(status_code=409, detail="Ce document n'a pas de fichier Word à modifier.")
+    return res.data, word
+
+
+@router.get("/generate/{doc_id}/text")
+def get_doc_text(doc_id: str, supabase: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
+    from app.services.docx_fill import docx_paragraphs
+    _, word = _word_of(supabase, doc_id)
+    return {"paragraphs": docx_paragraphs(word)}
+
+
+@router.put("/generate/{doc_id}/text")
+def save_doc_text(doc_id: str, payload: TextEdit, supabase: Client = Depends(get_db),
+                  current_user: dict = Depends(require_hr_or_admin)):
+    """Save the edited paragraphs in the Word file and rebuild its PDF."""
+    from app.services.docx_fill import edit_docx, docx_to_pdf, docx_paragraphs
+    from app.services.storage import store_file
+    doc, word = _word_of(supabase, doc_id)
+    word = edit_docx(word, payload.paragraphs)
+    base = doc["file_path"]
+    store_file(base + ".docx", word, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    try:
+        pdf = docx_to_pdf(word)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"PDF non régénéré : {e}")
+    if pdf:
+        store_file(base + ".pdf", pdf, "application/pdf")
+    log_action(supabase, current_user["id"], "EDIT_GENERATED_DOCUMENT", "generated_documents", doc_id)
+    return {"paragraphs": docx_paragraphs(word)}

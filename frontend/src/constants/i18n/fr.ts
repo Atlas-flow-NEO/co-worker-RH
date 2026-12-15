@@ -4003,4 +4003,7 @@ export const fr = {
     gen_v_company_if: 'IF',
     gen_v_company_cnss: 'CNSS (employeur)',
     gen_v_company_ids: 'RC / ICE / IF',
+    gen_word_edit_hint: 'Modifiez le texte du document. Seuls les mots changés sont remplacés : la mise en forme et la mise en page du modèle sont conservées.',
+    gen_word_save: 'Enregistrer et régénérer le PDF',
+    gen_word_saved: 'Document modifié, PDF régénéré',
 } as const;
