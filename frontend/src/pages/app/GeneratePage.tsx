@@ -18,6 +18,7 @@ import { avatarGradient, initialsOf } from '@/lib/visual';
 import { toast } from 'sonner';
 import { useLang, type TKey } from '@/lib/lang';
 import { tf } from '@/lib/format';
+import { useAuth } from '@/lib/auth';
 import './GeneratePage.css';
 import { companyInitials, useAppSettings, type AppSettings, type CompanyProfile } from '@/lib/appSettings';
 
@@ -58,8 +59,11 @@ const fmt = (d?: string | null) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : ddmmyyyy(new Date(d));
 };
-const resolveVar = (name: string, emp: Employee, co: CompanyProfile): string => {
+const resolveVar = (name: string, emp: Employee, co: CompanyProfile, signer = ''): string => {
   const MAP: Record<string, () => string> = {
+    signatory_name: () => (co as CompanyProfile & { signatory_name?: string }).signatory_name || signer,
+    signatory_title: () => (co as CompanyProfile & { signatory_title?: string }).signatory_title || 'Responsable des Ressources Humaines',
+    reference: () => `RH/${new Date().getFullYear()}/${(emp.matricule || emp.id.slice(0, 6)).toUpperCase()}`,
     full_name: () => emp.full_name || '', cin: () => emp.cin || '', email: () => emp.email || '', phone: () => emp.phone || '',
     address: () => emp.address || '', city: () => emp.city || '', nationality: () => emp.nationality || '',
     position: () => emp.position || '', department: () => emp.department || '', manager: () => emp.manager || '',
@@ -81,6 +85,7 @@ export default function GeneratePage() {
   const coLine = [[co.company.address, co.company.city].filter(Boolean).join(', '), co.company.phone].filter(Boolean).join(' · ');
   const coIds = [co.company.rc && `RC ${co.company.rc}`, co.company.ice && `ICE ${co.company.ice}`, co.company.cnss && `CNSS ${co.company.cnss}`].filter(Boolean).join(' · ');
   const { t } = useLang();
+  const { user: me } = useAuth();
   const [params] = useSearchParams();
 
   const [step, setStep] = useState<Step>(0);
@@ -91,7 +96,8 @@ export default function GeneratePage() {
   const [tplCategory, setTplCategory] = useState('');
   const [extraVars, setExtraVars] = useState<Record<string, string>>({});
   const [pickedLang, setLanguage] = useState<string | null>(null);
-  const [useAI, setUseAI] = useState(true);
+  // Off by default: the company's own document is used word for word; AI only when asked (e.g. to translate).
+  const [useAI, setUseAI] = useState(false);
   // Default: the document language chosen in Settings (other languages than French go through Atam AI).
   const language = !useAI ? 'fr' : pickedLang ?? settingsData?.docs?.lang ?? 'fr';
   const [result, setResult] = useState<{ id: string; content: string; document_type: string; byAi: boolean; lang: string } | null>(null);
@@ -126,7 +132,7 @@ export default function GeneratePage() {
 
   const templateVars = tpl ? extractVars(tpl.body_template) : [];
   const vars = templateVars.map(v => {
-    const auto = person ? resolveVar(v, person, co.company) : '';
+    const auto = person ? resolveVar(v, person, co.company, me?.full_name ?? '') : '';
     const value = extraVars[v] ?? auto;
     return { name: v, value, missing: !value.trim(), auto: !!auto && value === auto };
   });
@@ -150,7 +156,8 @@ export default function GeneratePage() {
   // Real templates imported from a scanned PDF are pre-styled HTML (absolutely-positioned text over a
   // background image) — rendering those as plain paragraphs would destroy them. Only templates authored as
   // plain Jinja text (no markup at all) get the letterhead/paragraph treatment below.
-  const isRichHtml = /<img|position:\s*absolute/.test(result?.content ?? '');
+  // Any template with its own layout (Word / PDF import) is shown exactly as written, without the Atam letterhead.
+  const isRichHtml = /<(?:img|p|div|table|h[1-6])\b|position:\s*absolute/i.test(result?.content ?? '');
   const paras = isRichHtml ? [] : (result?.content ?? '').replace(/<[^>]+>/g, m => (m === '<br>' || m === '<br/>' ? '\n' : '')).split(/\n{2,}|\r\n\r\n/).map(p => p.trim()).filter(Boolean);
   const rtl = (result?.lang ?? language) === 'ar';
   const verifCode = result ? result.id.slice(0, 8).toUpperCase() : '';

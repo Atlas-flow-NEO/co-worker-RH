@@ -1,0 +1,85 @@
+"""Turn the blanks of a Word / PDF form (« ________ », « ……… ») into template fields.
+
+HR teams write their attestations with blank lines to fill in by hand:
+    « M. / Mme ______, titulaire de la CIN n° ______, exerce les fonctions de ______ depuis le ______ »
+Each blank is named after the words just before it, so the generated document is the
+company's own text with the person's data in place, and nothing else changed.
+"""
+import html
+import re
+
+# A blank: 3+ underscores, or 4+ dots / ellipsis characters (spaces allowed between them).
+BLANK = re.compile(r"_{3,}(?:[  ]*_+)*|(?:\.[  ]?){4,}|…{2,}(?:[  ]*…+)*")
+
+# (words just before the blank, field). Checked against the ~60 characters before it,
+# accents removed and lowercased; the first match wins, so put the specific phrases first.
+_RULES: list[tuple[str, str]] = [
+    (r"(?:cin|c\.i\.n\.?|carte d.identite nationale|piece d.identite)\s*(?:n°?|no|numero)?\s*:?$", "cin"),
+    (r"\bnee?(?:\s*\(e\))?\s+le$", "birth_date"),
+    (r"\bnee?(?:\s*\(e\))?\s+a$", "birth_place"),
+    (r"matricule\s*(?:n°?)?$", "matricule"),
+    (r"cnss\s*(?:n°?)?$", "cnss_number"),
+    (r"soussigne(?:\s*\(e\))?$", "signatory_name"),
+    (r"agissant en (?:sa )?qualite de$", "signatory_title"),
+    (r"\b(?:m\.?|mr\.?|monsieur|mme\.?|madame|mlle\.?)(?:\s*/\s*(?:m\.?|mr\.?|monsieur|mme\.?|madame|mlle\.?))*$", "full_name"),
+    (r"(?:nom (?:et )?prenoms?|prenoms? et nom|nom complet|le nomme|la nommee|l.interesse(?:\s*\(e\))?)$", "full_name"),
+    (r"(?:fonctions? de|poste de|en (?:sa )?qualite de|occupe|emploi de|fonction|poste|intitule du poste)$", "position"),
+    (r"(?:departement|service|direction)$", "department"),
+    (r"(?:contrat(?: de travail)?(?: a duree \w+)? de type|type de contrat|nature du contrat)$", "contract_type"),
+    (r"(?:depuis le|a compter du|a partir du|embauchee?(?:\s*\(e\))? le|date d.embauche|date d.entree)$", "hire_date"),
+    (r"(?:salaire|remuneration)[^.]{0,40}(?:de|:)$", "salary"),
+    (r"(?:demeurant|domiciliee?(?:\s*\(e\))?|residant|habitant)(?: a| au)?$|adresse$", "address"),
+    (r"nationalite$", "nationality"),
+    (r"(?:fait|etabli|etablie|delivre|delivree)\s+a$", "company_city"),
+    (r"(?:,|^)\s*le$|\bdate$", "today"),
+    (r"(?:ref(?:erence)?\.?|n°)\s*(?:n°|no)?$", "reference"),
+    (r"\bdu$", "hire_date"),
+    (r"(?:jusqu.au|\bau)$", "contract_end"),
+]
+_COMPILED = [(re.compile(p), f) for p, f in _RULES]
+
+
+def _plain(s: str) -> str:
+    import unicodedata
+    s = html.unescape(re.sub(r"<[^>]+>", " ", s))
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower()
+    return re.sub(r"\s+", " ", s)
+
+
+def field_for(before: str) -> str | None:
+    """The field a blank stands for, from the text just before it (None if unclear)."""
+    ctx = _plain(before)[-70:]
+    ctx = re.sub(r"[\s,:;\u00a0]+$", "", ctx)
+    for rx, field in _COMPILED:
+        if rx.search(ctx):
+            return field
+    return None
+
+
+def fill_blanks(body: str) -> tuple[str, list[str]]:
+    """Replace each recognised blank by {{field}}. Returns (new body, fields used).
+
+    Blanks whose meaning is unclear are left as they are, so nothing is invented."""
+    if not body or not BLANK.search(body):
+        return body, []
+    out: list[str] = []
+    used: list[str] = []
+    last = 0
+    # the text since the start of the paragraph gives the context of each blank
+    for m in BLANK.finditer(body):
+        para_start = max(body.rfind("<p", 0, m.start()), body.rfind("<br", 0, m.start()),
+                         body.rfind("<td", 0, m.start()), body.rfind("\n", 0, m.start()))
+        before = body[max(para_start, 0):m.start()]
+        # skip blanks inside a tag or an attribute
+        if body.rfind("<", 0, m.start()) > body.rfind(">", 0, m.start()):
+            continue
+        field = field_for(before)
+        if not field:
+            continue
+        out.append(body[last:m.start()])
+        out.append("{{" + field + "}}")
+        used.append(field)
+        last = m.end()
+    out.append(body[last:])
+    return "".join(out), sorted(set(used))

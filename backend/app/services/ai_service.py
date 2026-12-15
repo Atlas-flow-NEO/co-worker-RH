@@ -24,26 +24,45 @@ When enhancing, preserve all variable placeholders like {{variable_name}} as-is.
 def _enhance_prompt(content: str, document_type: str, language: str, instructions: str) -> tuple[str, str]:
     lang_name = {"fr": "French", "en": "English", "ar": "Arabic"}.get(language, "French")
     extra = f"\nAdditional instructions: {instructions}" if instructions else ""
-    user = (
-        f"The following {document_type} document may be written in a different language than the target. "
-        f"Rewrite it entirely in {lang_name} (translate if needed), keeping the same structure, and improve "
-        f"clarity, formality, and legal precision. Return ONLY the document text in {lang_name}, no commentary, "
-        f"no notes, no markdown.{extra}\n\nDocument:\n{content}"
-    )
+    if "<" in content and ">" in content:
+        # the company's own document: translate it, never rewrite it
+        user = (
+            f"Translate the text of this {document_type} HTML document into {lang_name}. If it is already in "
+            f"{lang_name}, return it unchanged. Keep the company's wording as close as possible: do not rephrase, "
+            f"add, remove or reorder anything. Keep every HTML tag, attribute, style and image exactly as it is, "
+            f"and keep names, numbers and dates unchanged. Return ONLY the HTML, no commentary, no markdown fences."
+            f"{extra}\n\nDocument:\n{content}"
+        )
+    else:
+        user = (
+            f"The following {document_type} document may be written in a different language than the target. "
+            f"Rewrite it entirely in {lang_name} (translate if needed), keeping the same structure, and improve "
+            f"clarity, formality, and legal precision. Return ONLY the document text in {lang_name}, no commentary, "
+            f"no notes, no markdown.{extra}\n\nDocument:\n{content}"
+        )
     return SYSTEM_PROMPT, user
 
 
 def enhance_document(content: str, document_type: str, language: str = "fr", instructions: str = "") -> str:
     """Improve/translate a generated HR document. Tries Claude first, then the OpenAI-compatible
     router (same fallback pattern as the Copilot chat) so the feature works with whichever key is configured."""
+    import re as _re
+    # pictures (logo, stamp) stay out of the prompt and come back untouched
+    images: list[str] = []
+    def _keep(m):
+        images.append(m.group(0))
+        return f'src="atam-img-{len(images) - 1}"'
+    content = _re.sub(r'src="data:[^"]+"', _keep, content)
+    restore = lambda out: _re.sub(r'src="atam-img-(\d+)"', lambda m: images[int(m.group(1))] if int(m.group(1)) < len(images) else m.group(0),
+                                   _re.sub(r"^```(?:html)?\s*|\s*```$", "", out.strip()))
     system, user = _enhance_prompt(content, document_type, language, instructions)
 
     if settings.ANTHROPIC_API_KEY:
         message = get_client().messages.create(
-            model="claude-sonnet-4-6", max_tokens=2048, system=system,
+            model="claude-sonnet-4-6", max_tokens=8000, system=system,
             messages=[{"role": "user", "content": user}],
         )
-        return message.content[0].text
+        return restore(message.content[0].text)
 
     if settings.OPENAI_API_KEY:
         from openai import OpenAI
@@ -52,10 +71,10 @@ def enhance_document(content: str, document_type: str, language: str = "fr", ins
             base = base.rstrip("/") + "/v1"
         oa = OpenAI(api_key=settings.OPENAI_API_KEY, base_url=base)
         resp = oa.chat.completions.create(
-            model=settings.OPENAI_MODEL, max_tokens=2048,
+            model=settings.OPENAI_MODEL, max_tokens=8000,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
         )
-        return resp.choices[0].message.content
+        return restore(resp.choices[0].message.content)
 
     raise RuntimeError("No AI API key configured")
 

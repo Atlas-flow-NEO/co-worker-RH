@@ -317,7 +317,16 @@ async def list_templates(
     current_user: dict = Depends(get_current_user),
 ):
     result = template_repository.list_templates(db, active_only, category)
-    return {"data": result.data, "count": len(result.data)}
+    return {"data": [_with_fields(t) for t in result.data], "count": len(result.data)}
+
+
+def _with_fields(t: dict) -> dict:
+    """Templates imported before blanks were recognised: link their « ____ » to fields when read."""
+    from app.services.template_blanks import fill_blanks
+    body, used = fill_blanks(t.get("body_template") or "")
+    if used:
+        t = {**t, "body_template": body, "variables": sorted(set(t.get("variables") or []) | set(used))}
+    return t
 
 
 @router.post("", status_code=201)
@@ -687,7 +696,7 @@ async def get_template(
     result = template_repository.get_template(db, template_id)
     if not result.data:
         raise HTTPException(status_code=404, detail="Template not found")
-    return result.data
+    return _with_fields(result.data)
 
 
 @router.patch("/{template_id}")

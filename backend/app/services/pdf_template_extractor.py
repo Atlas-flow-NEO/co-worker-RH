@@ -257,7 +257,8 @@ def extract_pdf_template(file_bytes: bytes, filename: str = "template.pdf") -> s
     elif ext in ("docx", "doc"):
         return _extract_from_docx(file_bytes)
     else:
-        return _plain_fallback(file_bytes.decode("utf-8", errors="replace"))
+        from app.services.template_blanks import fill_blanks
+        return fill_blanks(_plain_fallback(file_bytes.decode("utf-8", errors="replace")))[0]
 
 
 # ── PDF extraction ────────────────────────────────────────────────────────────
@@ -466,9 +467,6 @@ def _para_to_html(para) -> str:
     full_raw = para.text
     full_sub = _apply_all(full_raw)
 
-    if not full_raw.strip():
-        return "<p>&nbsp;</p>"
-
     align_css = ""
     try:
         from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -482,11 +480,18 @@ def _para_to_html(para) -> str:
     except Exception:
         pass
 
+    if not full_raw.strip() and not _para_images(para):
+        return "<p>&nbsp;</p>"
+
     style_name = ""
     try:
         style_name = (para.style.name or "").lower()
     except Exception:
         pass
+
+    images = _para_images(para)
+    if not full_raw.strip() and images:
+        return f'<p style="margin:4px 0;{align_css}">{images}</p>'
 
     content: str
     if full_sub != full_raw:
@@ -494,6 +499,7 @@ def _para_to_html(para) -> str:
         content = _esc(full_sub)
     else:
         content = "".join(_run_to_html(r) for r in para.runs) or _esc(full_raw)
+    content = images + content.replace("\t", '<span style="display:inline-block;width:4em"></span>')
 
     if "heading 1" in style_name or "titre 1" in style_name:
         return (f'<h1 style="font-size:18pt;font-weight:bold;text-align:center;'
@@ -516,14 +522,80 @@ def _para_to_html(para) -> str:
             f'margin:4px 0;{align_css}">{content}</p>')
 
 
+_NS_A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+_NS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+_NS_WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+
+
+def _para_images(para) -> str:
+    """Pictures in a paragraph (logos, stamps…) as inline data-URL images, at their Word size."""
+    out = []
+    try:
+        for drawing in para._element.iter("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}drawing"):
+            blip = next(drawing.iter(f"{{{_NS_A}}}blip"), None)
+            if blip is None:
+                continue
+            rid = blip.get(f"{{{_NS_R}}}embed")
+            part = para.part.related_parts.get(rid) if rid else None
+            if part is None:
+                continue
+            ext = next(drawing.iter(f"{{{_NS_WP}}}extent"), None)
+            w = int(int(ext.get("cx")) / 9525) if ext is not None else None
+            mime = getattr(part, "content_type", "") or "image/png"
+            if not mime.startswith("image/") or "emf" in mime or "wmf" in mime:
+                continue
+            data = base64.b64encode(part.blob).decode()
+            size = f"width:{w}px;max-width:100%;" if w else "max-width:100%;"
+            out.append(f'<img src="data:{mime};base64,{data}" alt="" style="{size}height:auto;vertical-align:middle;">')
+    except Exception:
+        pass
+    return "".join(out)
+
+
+def _has_borders(table) -> bool:
+    try:
+        if "grid" in (table.style.name or "").lower() or "grille" in (table.style.name or "").lower():
+            return True
+        ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        b = table._tbl.find(f"{{{ns}}}tblPr/{{{ns}}}tblBorders")
+        if b is not None:
+            return any((el.get(f"{{{ns}}}val") or "none") not in ("none", "nil") for el in b)
+    except Exception:
+        pass
+    return False
+
+
+def _blocks_to_html(element, parent) -> list[str]:
+    """Paragraphs, tables and content controls of a body, header or footer, in order."""
+    from docx.text.paragraph import Paragraph as DocxPara
+    from docx.table import Table as DocxTable
+    from lxml import etree
+    parts: list[str] = []
+    for child in element:
+        try:
+            tag = etree.QName(child.tag).localname
+        except Exception:
+            continue
+        if tag == "p":
+            parts.append(_para_to_html(DocxPara(child, parent)))
+        elif tag == "tbl":
+            parts.append(_table_to_html(DocxTable(child, parent)))
+        elif tag == "sdt":
+            content_el = child.find("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}sdtContent")
+            if content_el is not None:
+                parts.extend(_blocks_to_html(content_el, parent))
+    return parts
+
+
 def _table_to_html(table) -> str:
+    border = "border:1px solid #bbb;" if _has_borders(table) else ""
     rows_html = []
     for row in table.rows:
         cells_html = []
         for cell in row.cells:
             cell_content = "".join(_para_to_html(p) for p in cell.paragraphs)
             cells_html.append(
-                f'<td style="border:1px solid #bbb;padding:6px 10px;'
+                f'<td style="{border}padding:6px 10px;'
                 f'vertical-align:top;font-size:11pt;line-height:1.7;">'
                 f'{cell_content}</td>'
             )
@@ -554,43 +626,33 @@ def _sdt_text(sdt_el) -> str:
 def _extract_from_docx(file_bytes: bytes) -> str:
     try:
         from docx import Document
-        from lxml import etree
 
         doc = Document(io.BytesIO(file_bytes))
-        parts: list[str] = []
+        header: list[str] = []
+        footer: list[str] = []
+        try:
+            sec = doc.sections[0]
+            if not sec.header.is_linked_to_previous:
+                header = [h for h in _blocks_to_html(sec.header._element, sec.header) if h != "<p>&nbsp;</p>"]
+            if not sec.footer.is_linked_to_previous:
+                footer = [f for f in _blocks_to_html(sec.footer._element, sec.footer) if f != "<p>&nbsp;</p>"]
+        except Exception:
+            pass
+        body = _blocks_to_html(doc.element.body, doc)
+        # trailing empty paragraphs only push the footer down
+        while body and body[-1] == "<p>&nbsp;</p>":
+            body.pop()
 
-        for child in doc.element.body:
-            try:
-                tag = etree.QName(child.tag).localname
-            except Exception:
-                continue
-
-            if tag == "p":
-                from docx.text.paragraph import Paragraph as DocxPara
-                para = DocxPara(child, doc)
-                parts.append(_para_to_html(para))
-
-            elif tag == "tbl":
-                from docx.table import Table as DocxTable
-                table = DocxTable(child, doc)
-                parts.append(_table_to_html(table))
-
-            elif tag == "sdt":
-                # Structured content control (form field) — extract its text
-                raw = _sdt_text(child)
-                if raw.strip():
-                    sub = _apply_all(raw)
-                    content = _esc(sub)
-                    parts.append(f'<p style="font-size:12pt;line-height:1.8;margin:4px 0;">{content}</p>')
-
-            # sectPr, bookmarkStart, etc. — silently skip
-
-        return (
+        html_out = (
             '<div style="font-family:\'Times New Roman\',serif;'
             'max-width:720px;margin:0 auto;padding:50px 48px;background:#fff;">\n'
-            + "\n".join(parts)
+            + ("<header>" + "\n".join(header) + "</header>\n" if header else "")
+            + "\n".join(body)
+            + ("\n<footer style=\"margin-top:36px;font-size:9pt;\">" + "\n".join(footer) + "</footer>" if footer else "")
             + "\n</div>"
         )
+        from app.services.template_blanks import fill_blanks
+        return fill_blanks(html_out)[0]
     except Exception as exc:
         try:
             from docx import Document

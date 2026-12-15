@@ -38,9 +38,16 @@ def _fmt_date(val) -> str:
         return str(val)
 
 
-def build_context(emp: dict, extra: dict = None, company: Optional[dict] = None) -> dict:
+def build_context(emp: dict, extra: dict = None, company: Optional[dict] = None, signer: Optional[dict] = None) -> dict:
     co = company or app_settings.DEFAULTS["company"]
+    signer = signer or {}
     ctx = {
+        # who signs: the company settings first, else the HR person generating the document
+        "signatory_name":   co.get("signatory_name") or signer.get("full_name") or "",
+        "signatory_title":  co.get("signatory_title") or "Responsable des Ressources Humaines",
+        "reference":        f"RH/{date.today():%Y}/{(emp.get('matricule') or str(emp.get('id') or '')[:6]).upper()}",
+        "birth_place":      emp.get("birth_place") or "",
+        "cnss_number":      emp.get("cnss_number") or emp.get("cnss") or "",
         "company":          co.get("name") or "",
         "company_address":  co.get("address") or "",
         "company_city":     co.get("city") or "",
@@ -122,8 +129,9 @@ def generate_doc(
     employee = e_res.data
 
     # 3. Build context and render
-    ctx = build_context(employee, payload.extra_variables or {}, app_settings.load(supabase)[0]["company"])
-    content = render_template(template.get("body_template", ""), ctx)
+    ctx = build_context(employee, payload.extra_variables or {}, app_settings.load(supabase)[0]["company"], current_user)
+    from app.services.template_blanks import fill_blanks
+    content = render_template(fill_blanks(template.get("body_template", ""))[0], ctx)
 
     # 4. Optional AI enhancement
     ai_enhanced = False
@@ -426,6 +434,9 @@ def _reportlab_pdf(html_content: str, title: str = "Document") -> bytes:
     return buf.getvalue()
 
 
+_re_rich = re.compile(r"<(?:img|p|div|table)\b", re.I)  # documents that carry their own margins
+
+
 @router.get("/generate/{doc_id}/pdf")
 def download_pdf(
     doc_id: str,
@@ -445,7 +456,7 @@ def download_pdf(
         "<style>"
         "body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.7;"
         "margin:0;padding:0;color:#1a1a1a;}"
-        "@page{size:A4;margin:2.5cm 2.8cm;}"
+        + ("@page{size:A4;margin:1cm;}" if _re_rich.search(html) else "@page{size:A4;margin:2.5cm 2.8cm;}") +
         "h1,h2,h3{text-align:center;}"
         "p{margin:4px 0;}"
         "</style></head>"
