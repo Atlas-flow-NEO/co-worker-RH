@@ -1,9 +1,10 @@
+import { useDemo } from '@/lib/demo';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowBigUp, ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff, KeyRound, LayoutDashboard, LifeBuoy, Lock, Mail } from 'lucide-react';
 import '@/styles/login.css';
 import { useAuth, isHRRole } from '@/lib/auth';
-import { useLang } from '@/lib/lang';
+import { useLang, type TKey } from '@/lib/lang';
 import { prefersReducedMotion } from '@/lib/inView';
 import { useNotify } from '@/lib/notify';
 import { forgotPassword, getApiError } from '@/services/api';
@@ -106,11 +107,17 @@ export default function LoginPage() {
     const mail = email.trim();
     const problem = !EMAIL_RE.test(mail) ? t('login_err_email') : !password ? t('login_err_password') : '';
     if (problem) { setError(problem); shake(); return; }
+    await signInWith(mail, password);
+  };
 
+  // Demo instance: one click on a role signs in with its demo account
+  const demo = useDemo();
+  const signInWith = async (mail: string, pw: string) => {
+    setEmail(mail); setPassword(pw);
     setError('');
     setLoading(true);
     try {
-      const { role } = await login(mail, password);
+      const { role } = await login(mail, pw);
       const next = new URLSearchParams(window.location.search).get('next');
       const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : isHRRole(role) ? '/app' : '/employee';
       setDestination(dest);
@@ -214,6 +221,21 @@ export default function LoginPage() {
                   </R>
 
                   <R variant="fade" delay={600} as="p" className="lg-consent">{consent}</R>
+                  {demo.demo && demo.accounts && demo.password && (
+                    <R variant="up" delay={650} style={{ marginTop: 22, padding: 14, borderRadius: 16, border: '1px dashed #9fd6df', background: '#f3fbfc' }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#0a1c24' }}>{t('demo_accounts_title')}</div>
+                      <div style={{ fontSize: 12, color: '#52646d', margin: '3px 0 10px' }}>{t('demo_accounts_hint')}</div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
+                        {demo.accounts.map(a => (
+                          <button key={a.email} type="button" disabled={loading} onClick={() => void signInWith(a.email, demo.password!)}
+                            style={{ textAlign: 'start', padding: '9px 11px', borderRadius: 12, border: '1px solid #cfe6ea', background: '#ffffff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                            <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#0b5f72' }}>{t(`demo_role_${a.role}` as TKey)}</span>
+                            <span style={{ display: 'block', fontSize: 11.5, color: '#52646d' }}>{a.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </R>
+                  )}
                 </form>
               ) : (
                 <LoginSuccess name={firstNameOf(user?.full_name, user?.email ?? email)} employee={destination !== '/app'} destination={destination} />

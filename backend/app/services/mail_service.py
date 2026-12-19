@@ -19,6 +19,9 @@ from app.config import settings
 
 
 def send(to: str, subject: str, text: str, html: str) -> None:
+    if settings.DEMO_MODE:
+        logger.info(f"[demo] e-mail not sent to {to}: {subject}")  # demo instance: nothing leaves it
+        return
     msg = EmailMessage()
     msg["From"] = formataddr((settings.MAIL_FROM_NAME, settings.MAIL_FROM))
     msg["To"] = to

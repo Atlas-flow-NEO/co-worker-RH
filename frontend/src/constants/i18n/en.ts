@@ -3952,4 +3952,11 @@ export const en = {
     gen_word_edit_hint: "Edit the document text. Only the words you change are replaced: the template's formatting and layout are kept.",
     gen_word_save: 'Save and rebuild the PDF',
     gen_word_saved: 'Document updated, PDF rebuilt',
+    demo_banner: 'Demo version · fictitious data, reset every night at {hour}:00',
+    demo_accounts_title: 'Demo accounts',
+    demo_accounts_hint: 'Pick a role to go straight into the demo.',
+    demo_role_hr: 'HR manager',
+    demo_role_admin: 'Management',
+    demo_role_employee: 'Employee',
+    demo_role_intern: 'Intern',
 } as const;

@@ -133,7 +133,8 @@
 
 /* ── Brand side ─────────────────────────────────────────────────── */
 .lg-aside {
-  flex: 1.25 1 560px; min-height: 100vh; position: relative; overflow: hidden; isolation: isolate;
+  /* clip, not hidden: a hidden box is a scroll container and swallowed the mouse wheel over this panel */
+  flex: 1.25 1 560px; min-height: 100vh; position: relative; overflow: clip; isolation: isolate;
   background: var(--ink-950); color: var(--on-dark); display: flex; flex-direction: column; padding: 34px 48px 30px;
 }
 .lg-aside-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }

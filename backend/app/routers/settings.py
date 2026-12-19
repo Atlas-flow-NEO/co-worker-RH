@@ -44,6 +44,10 @@ def get_settings(supabase: Client = Depends(get_db), current_user: dict = Depend
 def update_settings(payload: SettingsPatch, request: Request, supabase: Client = Depends(get_db), current_user: dict = Depends(require_hr_or_admin)):
     data, _ = app_settings.load(supabase)
     sec = payload.security
+    from app.config import settings as app_config
+    if sec is not None and app_config.DEMO_MODE:
+        # a visitor must not lock the next ones out (IP filter, session length)
+        raise HTTPException(status_code=403, detail="Les réglages de sécurité sont figés dans la démo.")
     if sec is not None:
         merged = {**data["security"], **sec}
         ips = [r for r in (merged.get("ips") or []) if isinstance(r, dict) and str(r.get("ip", "")).strip()]

@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     # Only these e-mail domains may have an account and sign in (comma-separated; empty = any address)
     ALLOWED_EMAIL_DOMAINS: str = "atlasneodig.com"
 
+    # Demo instance (demo.atam…): fictitious data, demo logins shown on the sign-in page, no e-mails sent,
+    # daily AI budget, and the settings that could lock visitors out (passwords, roles, IP filter) are frozen.
+    DEMO_MODE: bool = False
+    DEMO_PASSWORD: str = ""
+    DEMO_AI_DAILY_LIMIT: int = 150
+    DEMO_RESET_HOUR: int = 3   # the data is put back every night at this hour (Africa/Casablanca)
+
     # Email
     MAIL_USERNAME: str = ""
     MAIL_PASSWORD: str = ""

@@ -1,3 +1,4 @@
+import { DemoBanner } from '@/components/demo/DemoBanner';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
@@ -61,6 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
       </div>
       <div className="wy-shell-main scroll">
+        <DemoBanner />
         <Topbar unreadCount={unreadCount} onOpenMenu={() => setMenuOpen(true)} />
         {children}
       </div>

@@ -3952,4 +3952,11 @@ export const ar = {
     gen_word_edit_hint: 'عدّل نص الوثيقة. تُستبدل الكلمات المعدّلة فقط، ويُحافظ على تنسيق النموذج وتخطيطه.',
     gen_word_save: 'حفظ وإعادة إنشاء PDF',
     gen_word_saved: 'تم تعديل الوثيقة وإعادة إنشاء PDF',
+    demo_banner: 'نسخة تجريبية · بيانات وهمية، يُعاد ضبطها كل ليلة على الساعة {hour}',
+    demo_accounts_title: 'حسابات تجريبية',
+    demo_accounts_hint: 'اختر دوراً للدخول مباشرة إلى النسخة التجريبية.',
+    demo_role_hr: 'مسؤول الموارد البشرية',
+    demo_role_admin: 'الإدارة',
+    demo_role_employee: 'موظف',
+    demo_role_intern: 'متدرب',
 } as const;

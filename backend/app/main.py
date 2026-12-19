@@ -31,6 +31,7 @@ from app.routers import (
 )
 from app.routers import settings as settings_router  # not `settings`: that name is the app config
 from app.routers import integrations
+from app.routers import demo
 from app.routers import visio
 from app.routers import cv_events
 
@@ -77,6 +78,8 @@ app.include_router(copilot.router,   prefix="/api")
 app.include_router(payroll.router,   prefix="/api")
 app.include_router(audit_log.router, prefix="/api")
 app.include_router(generate.router,  prefix="/api")
+app.include_router(demo.router,  prefix="/api")
+app.middleware("http")(demo.demo_guard)  # does nothing outside the demo instance
 app.include_router(performance.router, prefix="/api")
 app.include_router(users.router, prefix="/api")
 app.include_router(assets.router, prefix="/api")

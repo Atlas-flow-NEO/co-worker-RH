@@ -50,3 +50,6 @@ frontend/dist/
 
 # Claude Code session state
 .claude/
+.env.demo
+backend/.env.demo
+deploy/demo/.env

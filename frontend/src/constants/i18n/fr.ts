@@ -4006,4 +4006,11 @@ export const fr = {
     gen_word_edit_hint: 'Modifiez le texte du document. Seuls les mots changés sont remplacés : la mise en forme et la mise en page du modèle sont conservées.',
     gen_word_save: 'Enregistrer et régénérer le PDF',
     gen_word_saved: 'Document modifié, PDF régénéré',
+    demo_banner: 'Version de démonstration · données fictives, remises à zéro chaque nuit à {hour} h',
+    demo_accounts_title: 'Comptes de démonstration',
+    demo_accounts_hint: 'Choisissez un rôle pour entrer directement dans la démo.',
+    demo_role_hr: 'Responsable RH',
+    demo_role_admin: 'Direction',
+    demo_role_employee: 'Employé',
+    demo_role_intern: 'Stagiaire',
 } as const;
