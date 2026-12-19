@@ -2413,7 +2413,7 @@ export const en = {
     lnd_webhooks: 'Webhooks',
     lnd_leave_approved_3: 'leave.approved, …',
     lnd_05_pricing: '05 — Pricing',
-    lnd_simple_transparent_pricing: 'Simple, transparent pricing.',
+    lnd_simple_transparent_pricing: 'A plan that fits your team.',
     lnd_start_free_for_14_days_scale_as: 'Start free for 14 days. Scale as your team grows.',
     lnd_starter: 'Starter',
     lnd_for_small_teams_getting_organized: 'For small teams getting organized.',
@@ -3959,4 +3959,6 @@ export const en = {
     demo_role_admin: 'Management',
     demo_role_employee: 'Employee',
     demo_role_intern: 'Intern',
+    lnd_on_quote: 'On quote',
+    lnd_quote_hint: 'based on your team size',
 } as const;

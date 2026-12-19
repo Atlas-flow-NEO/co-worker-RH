@@ -2467,7 +2467,7 @@ export const fr = {
     lnd_webhooks: 'Webhooks',
     lnd_leave_approved_3: 'leave.approved, …',
     lnd_05_pricing: '05 — Tarifs',
-    lnd_simple_transparent_pricing: 'Des tarifs simples et transparents.',
+    lnd_simple_transparent_pricing: 'Une offre adaptée à votre équipe.',
     lnd_start_free_for_14_days_scale_as: 'Gratuit pendant 14 jours. Évoluez au rythme de votre équipe.',
     lnd_starter: 'Starter',
     lnd_for_small_teams_getting_organized: 'Pour les petites équipes qui s\'organisent.',
@@ -4013,4 +4013,6 @@ export const fr = {
     demo_role_admin: 'Direction',
     demo_role_employee: 'Employé',
     demo_role_intern: 'Stagiaire',
+    lnd_on_quote: 'Sur devis',
+    lnd_quote_hint: 'selon la taille de votre équipe',
 } as const;

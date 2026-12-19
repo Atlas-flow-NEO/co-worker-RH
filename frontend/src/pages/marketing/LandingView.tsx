@@ -1600,9 +1600,9 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                 <RV as='div' variant='up' style={{ display: 'flex', flexDirection: 'column', padding: '34px', borderRadius: '28px', background: '#ffffff', border: '1px solid #e2e8eb' }}>
                   <div style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '600', fontSize: '22px', color: '#0a1c24' }}>{t('lnd_starter')}</div>
                   <div style={{ fontSize: '14.5px', color: '#52646d', marginTop: '6px' }}>{t('lnd_for_small_teams_getting_organized')}</div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '28px' }}>
-                    <CountText as='span' text={'199'} style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '58px', letterSpacing: '-.05em', lineHeight: '1', color: '#0a1c24' }} />
-                    <span style={{ fontSize: '15px', color: '#52646d' }}>{t('lnd_mad_month')}</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '28px' }}>
+                    <span style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '44px', letterSpacing: '-.04em', lineHeight: '1', whiteSpace: 'nowrap', color: '#0a1c24' }}>{t('lnd_on_quote')}</span>
+                    <span style={{ fontSize: '14px', color: '#52646d' }}>{t('lnd_quote_hint')}</span>
                   </div>
                   <Link to="/login" style={{ marginTop: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '14px 18px', borderRadius: '13px', border: '1px solid #cfd8dc', color: '#0a1c24', fontWeight: '600', fontSize: '15px', textDecoration: 'none', transition: 'background .2s,border-color .2s' }} className="lnd-h10">{t('lnd_get_started')}</Link>
                   <div style={{ height: '1px', background: '#edf1f3', margin: '28px 0 24px' }} />
@@ -1641,9 +1641,9 @@ export function LandingView({ v, rootRef, inputRef, inputBoxRef }: { v: LandingV
                       <span style={{ fontSize: '12px', fontWeight: '600', padding: '5px 11px', borderRadius: '99px', background: 'linear-gradient(135deg,#0e6f84,#16b6c8)', color: '#ffffff' }}>{t('lnd_most_popular')}</span>
                     </div>
                     <div style={{ fontSize: '14.5px', color: '#9fb4bb', marginTop: '6px' }}>{t('lnd_for_growing_hr_teams_that_want_ai')}</div>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '28px' }}>
-                      <CountText as='span' text={'499'} style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '58px', letterSpacing: '-.05em', lineHeight: '1', color: '#ffffff' }} />
-                      <span style={{ fontSize: '15px', color: '#9fb4bb' }}>{t('lnd_mad_month')}</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '28px' }}>
+                      <span style={{ fontFamily: '\'Bricolage Grotesque\',system-ui,sans-serif', fontWeight: '700', fontSize: '44px', letterSpacing: '-.04em', lineHeight: '1', whiteSpace: 'nowrap', color: '#ffffff' }}>{t('lnd_on_quote')}</span>
+                      <span style={{ fontSize: '14px', color: '#9fb4bb' }}>{t('lnd_quote_hint')}</span>
                     </div>
                     <Link to="/login" data-magnet="" style={{ position: 'relative', overflow: 'hidden', marginTop: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '14px 18px', borderRadius: '13px', background: 'linear-gradient(135deg,#0e6f84,#16b6c8)', color: '#ffffff', fontWeight: '600', fontSize: '15px', textDecoration: 'none', boxShadow: '0 14px 34px -12px rgba(22,182,200,.8)', transform: 'translate(var(--tx,0px),var(--ty,0px))', transition: 'transform .35s cubic-bezier(.2,.8,.2,1)' }} className="lnd-h2">
                       <span style={{ position: 'absolute', top: '0', bottom: '0', left: '0', width: '40%', background: 'linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent)', pointerEvents: 'none' }} className="wedy-shine" />

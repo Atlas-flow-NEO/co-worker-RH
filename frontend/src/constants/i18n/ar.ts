@@ -2413,7 +2413,7 @@ export const ar = {
     lnd_webhooks: 'Webhooks',
     lnd_leave_approved_3: 'leave.approved, …',
     lnd_05_pricing: '05 — الأسعار',
-    lnd_simple_transparent_pricing: 'أسعار بسيطة وشفافة.',
+    lnd_simple_transparent_pricing: 'عرض يناسب فريقك.',
     lnd_start_free_for_14_days_scale_as: 'ابدأ مجانًا لمدة 14 يومًا. وتوسّع مع نمو فريقك.',
     lnd_starter: 'Starter',
     lnd_for_small_teams_getting_organized: 'للفرق الصغيرة التي تبدأ في التنظيم.',
@@ -3959,4 +3959,6 @@ export const ar = {
     demo_role_admin: 'الإدارة',
     demo_role_employee: 'موظف',
     demo_role_intern: 'متدرب',
+    lnd_on_quote: 'حسب الطلب',
+    lnd_quote_hint: 'حسب حجم فريقك',
 } as const;
